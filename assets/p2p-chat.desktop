@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=p2p-chat
+Comment=Peer-to-peer LAN communication
+Exec=p2p-chat
+Icon=p2p-chat
+Terminal=false
+Type=Application
+Categories=Network;Chat;
+Keywords=chat;voip;screenshare;p2p;lan;
+StartupWMClass=p2p-chat

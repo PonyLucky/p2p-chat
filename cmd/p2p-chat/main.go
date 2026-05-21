@@ -1,0 +1,154 @@
+package main
+
+import (
+	"log"
+	"os"
+	"os/signal"
+	"runtime"
+	"syscall"
+
+	"github.com/go-gst/go-gst/gst"
+
+	"p2p-chat/internal/config"
+	"p2p-chat/internal/discovery"
+	"p2p-chat/internal/identity"
+	"p2p-chat/internal/media"
+	"p2p-chat/internal/network"
+	"p2p-chat/internal/notify"
+	"p2p-chat/internal/rpc"
+	"p2p-chat/internal/storage"
+	"p2p-chat/internal/tray"
+	"p2p-chat/ui"
+)
+
+func init() {
+	// Qt requires the UI to run on a thread with a stable OS thread binding.
+	runtime.LockOSThread()
+}
+
+func main() {
+	// Initialize GStreamer
+	gst.Init(nil) // nil means use os.Args
+
+	// Load / create config
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+
+	// Initialize identity (Ed25519 key)
+	if err := identity.Init(); err != nil {
+		log.Fatalf("identity: %v", err)
+	}
+
+	// Open SQLite database
+	if err := storage.Init(); err != nil {
+		log.Fatalf("storage: %v", err)
+	}
+
+	// Detect video codec capability
+	detectedCodec := media.DetectCodec()
+	if cfg.Media.VideoCodec == "av1" && detectedCodec == "h264" {
+		log.Println("AV1 not available, forcing H.264")
+		config.SetVideoCodec("h264")
+	}
+
+	// Initialize D-Bus notifications
+	if err := notify.Init(); err != nil {
+		log.Printf("notify: %v (notifications disabled)", err)
+	}
+
+	// Create and start JSON-RPC server
+	rpcServer := rpc.Default()
+	rpc.RegisterHandlers(rpcServer)
+
+	// Wire network handlers
+	network.SetHandlers(network.Handlers{
+		OnApprovalRequest: func(req network.IncomingRequest) {
+			peer := &storage.Peer{
+				PublicKey:   req.PublicKey,
+				DisplayName: req.DisplayName,
+				Hostname:    req.Hostname,
+			}
+			storage.CreatePeer(peer)
+			rpcServer.Notify("peer.approval_request", map[string]string{
+				"public_key":   req.PublicKey,
+				"display_name": req.DisplayName,
+				"hostname":     req.Hostname,
+				"addr":         req.Addr,
+			})
+		},
+		OnMessage: func(sess *network.Session, msg *network.Message) {
+			rpc.HandleNetworkMessage(rpcServer, sess, msg)
+		},
+		OnSessionStart: func(sess *network.Session) {
+			rpcServer.Notify("daemon.status", map[string]string{"status": "connected"})
+		},
+		OnSessionEnd: func(peerID uint) {
+			rpcServer.Notify("daemon.status", map[string]string{"status": "idle"})
+			discovery.Start()
+		},
+	})
+
+	// Wire mDNS handlers
+	discovery.SetHandlers(discovery.Handlers{
+		OnDiscovered: func(entry discovery.PeerEntry) {
+			rpcServer.Notify("peer.discovered", map[string]string{
+				"public_key":   entry.PublicKey,
+				"display_name": entry.DisplayName,
+				"hostname":     entry.Hostname,
+				"addr":         entry.Addr,
+			})
+		},
+		OnLost: func(publicKey string) {
+			rpcServer.Notify("peer.lost", map[string]string{
+				"public_key": publicKey,
+			})
+		},
+	})
+
+	// Start RPC server
+	if err := rpcServer.Start(); err != nil {
+		log.Fatalf("rpc server: %v", err)
+	}
+
+	// Start mDNS discovery
+	if err := discovery.Start(); err != nil {
+		log.Printf("discovery: %v", err)
+	}
+
+	// Start TCP listener
+	if err := network.Listen(); err != nil {
+		log.Fatalf("network: %v", err)
+	}
+
+	// Initialize systray (non-blocking, runs in goroutine)
+	iconData, _ := os.ReadFile("assets/icon.png")
+	tray.Init(iconData, func() {
+		ui.ShowWindow()
+	}, func() {
+		rpcServer.Stop()
+		os.Exit(0)
+	})
+	go tray.Run()
+
+	// Handle shutdown signals in background
+	go func() {
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
+		<-sigCh
+		log.Println("Shutting down...")
+		rpcServer.Stop()
+		discovery.Stop()
+		tray.Quit()
+		os.Exit(0)
+	}()
+
+	// Run Qt UI on main thread (blocks until window is closed or app quits)
+	if cfg.UI.AutostartUI {
+		ui.Run()
+	} else {
+		// Block main thread waiting for show signal
+		select {}
+	}
+}

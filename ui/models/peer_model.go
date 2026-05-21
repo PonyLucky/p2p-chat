@@ -1,0 +1,104 @@
+package models
+
+import (
+	"encoding/json"
+	"sync"
+	"time"
+
+	"github.com/mappu/miqt/qt6"
+)
+
+const (
+	PeerRoleID          = int(qt6.Qt__UserRole) + 1
+	PeerRolePublicKey   = int(qt6.Qt__UserRole) + 2
+	PeerRoleDisplayName = int(qt6.Qt__UserRole) + 3
+	PeerRoleHostname    = int(qt6.Qt__UserRole) + 4
+	PeerRoleStatus      = int(qt6.Qt__UserRole) + 5
+	PeerRoleLastSeen    = int(qt6.Qt__UserRole) + 6
+)
+
+type PeerData struct {
+	ID          uint       `json:"id"`
+	PublicKey   string     `json:"public_key"`
+	DisplayName string     `json:"display_name"`
+	Hostname    string     `json:"hostname"`
+	Status      string     `json:"status"`
+	LastSeen    *time.Time `json:"last_seen"`
+}
+
+type PeerModel struct {
+	mu    sync.Mutex
+	model *qt6.QStandardItemModel
+	peers []PeerData
+}
+
+func NewPeerModel() *PeerModel {
+	return &PeerModel{
+		model: qt6.NewQStandardItemModel(),
+	}
+}
+
+func (pm *PeerModel) Model() *qt6.QStandardItemModel {
+	return pm.model
+}
+
+func (pm *PeerModel) SetFromJSON(raw json.RawMessage) {
+	var peers []PeerData
+	if err := json.Unmarshal(raw, &peers); err != nil {
+		return
+	}
+	pm.mu.Lock()
+	pm.peers = peers
+	pm.mu.Unlock()
+	pm.rebuild()
+}
+
+func (pm *PeerModel) AddPeer(p PeerData) {
+	pm.mu.Lock()
+	for i, existing := range pm.peers {
+		if existing.PublicKey == p.PublicKey {
+			pm.peers[i] = p
+			pm.mu.Unlock()
+			pm.rebuild()
+			return
+		}
+	}
+	pm.peers = append(pm.peers, p)
+	pm.mu.Unlock()
+	pm.rebuild()
+}
+
+func (pm *PeerModel) RemovePeer(publicKey string) {
+	pm.mu.Lock()
+	for i, p := range pm.peers {
+		if p.PublicKey == publicKey {
+			pm.peers = append(pm.peers[:i], pm.peers[i+1:]...)
+			break
+		}
+	}
+	pm.mu.Unlock()
+	pm.rebuild()
+}
+
+func (pm *PeerModel) rebuild() {
+	pm.mu.Lock()
+	peers := make([]PeerData, len(pm.peers))
+	copy(peers, pm.peers)
+	pm.mu.Unlock()
+
+	pm.model.Clear()
+	for _, p := range peers {
+		item := qt6.NewQStandardItem()
+		lastSeen := ""
+		if p.LastSeen != nil {
+			lastSeen = p.LastSeen.Format("2006-01-02 15:04")
+		}
+		item.SetData(qt6.NewQVariant5(uint(p.ID)), PeerRoleID)
+		item.SetData(qt6.NewQVariant11(p.PublicKey), PeerRolePublicKey)
+		item.SetData(qt6.NewQVariant11(p.DisplayName), PeerRoleDisplayName)
+		item.SetData(qt6.NewQVariant11(p.Hostname), PeerRoleHostname)
+		item.SetData(qt6.NewQVariant11(p.Status), PeerRoleStatus)
+		item.SetData(qt6.NewQVariant11(lastSeen), PeerRoleLastSeen)
+		pm.model.AppendRowWithItem(item)
+	}
+}

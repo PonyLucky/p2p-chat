@@ -1,0 +1,231 @@
+package ui
+
+import (
+	"encoding/json"
+	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/mappu/miqt/qt6"
+	"github.com/mappu/miqt/qt6/mainthread"
+	miqtqml "github.com/mappu/miqt/qt6/qml"
+
+	"p2p-chat/ui/models"
+	uirpc "p2p-chat/ui/rpc"
+)
+
+var (
+	app       *qt6.QApplication
+	engine    *miqtqml.QQmlApplicationEngine
+	rpcClient *uirpc.Client
+	peerModel *models.PeerModel
+	msgModel  *models.MessageModel
+)
+
+// Run starts the Qt UI on the calling goroutine (must be the main OS thread).
+func Run() {
+	app = qt6.NewQApplication(os.Args)
+	app.SetApplicationName("p2p-chat")
+	app.SetApplicationVersion("1.0")
+	app.SetOrganizationName("p2p-chat")
+
+	engine = miqtqml.NewQQmlApplicationEngine()
+
+	// Connect to daemon RPC with retry
+	var err error
+	rpcClient, err = connectRPC()
+	if err != nil {
+		log.Printf("UI: RPC connect failed: %v", err)
+	}
+
+	// Create models
+	peerModel = models.NewPeerModel()
+	msgModel = models.NewMessageModel()
+
+	// Set role names so QML can access named roles
+	peerRoles := map[int][]byte{
+		models.PeerRoleID:          []byte("peerId"),
+		models.PeerRolePublicKey:   []byte("publicKey"),
+		models.PeerRoleDisplayName: []byte("displayName"),
+		models.PeerRoleHostname:    []byte("hostname"),
+		models.PeerRoleStatus:      []byte("status"),
+		models.PeerRoleLastSeen:    []byte("lastSeen"),
+	}
+	peerModel.Model().SetItemRoleNames(peerRoles)
+
+	msgRoles := map[int][]byte{
+		models.MsgRoleID:        []byte("msgId"),
+		models.MsgRoleDirection: []byte("direction"),
+		models.MsgRoleContent:   []byte("content"),
+		models.MsgRoleSentAt:    []byte("sentAt"),
+		models.MsgRoleDelivered: []byte("delivered"),
+	}
+	msgModel.Model().SetItemRoleNames(msgRoles)
+
+	// Expose models and bridge via QML root context
+	ctx := engine.RootContext()
+	ctx.SetContextProperty("peerModel", peerModel.Model().QAbstractItemModel.QObject)
+	ctx.SetContextProperty("messageModel", msgModel.Model().QAbstractItemModel.QObject)
+
+	bridge := newBridge()
+	ctx.SetContextProperty("bridge", bridge.QObject)
+
+	// Initialize string context properties
+	ctx.SetContextProperty2("daemonStatus", qt6.NewQVariant11("idle"))
+	ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
+
+	// Load QML file from disk
+	qmlPath := qmlMainFile()
+	engine.LoadWithFilePath(qmlPath)
+
+	if rpcClient != nil {
+		go loadPeers()
+	}
+
+	app.Exec()
+}
+
+func qmlMainFile() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return "ui/qml/main.qml"
+	}
+	// When installed, QML lives next to the binary in ui/qml/
+	// When running from source, fall back to relative path
+	candidate := filepath.Join(filepath.Dir(exe), "ui", "qml", "main.qml")
+	if _, err := os.Stat(candidate); err == nil {
+		return candidate
+	}
+	return "ui/qml/main.qml"
+}
+
+func connectRPC() (*uirpc.Client, error) {
+	var client *uirpc.Client
+	var err error
+	for i := 0; i < 20; i++ {
+		client, err = uirpc.NewClient(handleNotification)
+		if err == nil {
+			return client, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return nil, err
+}
+
+// handleNotification is called from the RPC reader goroutine.
+// It schedules the actual dispatch on the Qt main thread.
+func handleNotification(method string, params json.RawMessage) {
+	mainthread.Start(func() {
+		dispatchNotification(method, params)
+	})
+}
+
+func dispatchNotification(method string, params json.RawMessage) {
+	ctx := engine.RootContext()
+
+	switch method {
+	case "peer.discovered":
+		var p struct {
+			PublicKey   string `json:"public_key"`
+			DisplayName string `json:"display_name"`
+			Hostname    string `json:"hostname"`
+		}
+		json.Unmarshal(params, &p)
+		peerModel.AddPeer(models.PeerData{
+			PublicKey:   p.PublicKey,
+			DisplayName: p.DisplayName,
+			Hostname:    p.Hostname,
+			Status:      "discovered",
+		})
+
+	case "peer.lost":
+		var p struct {
+			PublicKey string `json:"public_key"`
+		}
+		json.Unmarshal(params, &p)
+		peerModel.RemovePeer(p.PublicKey)
+		go loadPeers()
+
+	case "peer.approval_request":
+		var p struct {
+			PublicKey   string `json:"public_key"`
+			DisplayName string `json:"display_name"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(p.DisplayName))
+		ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(p.PublicKey))
+
+	case "message.received":
+		var p struct {
+			PeerID    uint      `json:"peer_id"`
+			MessageID uint      `json:"message_id"`
+			Content   string    `json:"content"`
+			SentAt    time.Time `json:"sent_at"`
+		}
+		json.Unmarshal(params, &p)
+		msgModel.Append(models.MessageData{
+			ID:        p.MessageID,
+			Direction: "in",
+			Content:   p.Content,
+			SentAt:    p.SentAt,
+			Delivered: true,
+		})
+
+	case "call.incoming":
+		var p struct {
+			CallID string `json:"call_id"`
+			Type   string `json:"type"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(p.CallID))
+		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
+
+	case "screenshare.stream_ready":
+		var p struct {
+			SHMKey string `json:"shm_key"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(p.SHMKey))
+
+	case "daemon.status":
+		var p struct {
+			Status string `json:"status"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("daemonStatus", qt6.NewQVariant11(p.Status))
+	}
+}
+
+func loadPeers() {
+	if rpcClient == nil {
+		return
+	}
+	var result json.RawMessage
+	if err := rpcClient.Call("peers.list", nil, &result); err != nil {
+		log.Printf("peers.list: %v", err)
+		return
+	}
+	mainthread.Start(func() {
+		peerModel.SetFromJSON(result)
+	})
+}
+
+// ShowWindow brings the main window to front, safe to call from any goroutine.
+func ShowWindow() {
+	if engine == nil {
+		return
+	}
+	mainthread.Start(func() {
+		objs := engine.RootObjects()
+		if len(objs) > 0 {
+			obj := objs[0]
+			qt6.QMetaObject_InvokeMethod4(obj, "show")
+			qt6.QMetaObject_InvokeMethod4(obj, "raise")
+		}
+	})
+}

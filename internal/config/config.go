@@ -1,0 +1,146 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"sync"
+
+	"github.com/BurntSushi/toml"
+)
+
+type IdentityConfig struct {
+	DisplayName string `toml:"display_name"`
+	PublicKey   string `toml:"public_key"`
+}
+
+type NetworkConfig struct {
+	Port        int    `toml:"port"`
+	RTPPortBase int    `toml:"rtp_port_base"`
+	MDNSService string `toml:"mdns_service"`
+}
+
+type MediaConfig struct {
+	VideoCodec      string `toml:"video_codec"`
+	VideoMaxRes     string `toml:"video_max_res"`
+	VideoMaxFPS     int    `toml:"video_max_fps"`
+	AudioBitrate    int    `toml:"audio_bitrate"`
+	AudioSampleRate int    `toml:"audio_samplerate"`
+}
+
+type UIConfig struct {
+	AutostartUI bool `toml:"autostart_ui"`
+}
+
+type Config struct {
+	Identity IdentityConfig `toml:"identity"`
+	Network  NetworkConfig  `toml:"network"`
+	Media    MediaConfig    `toml:"media"`
+	UI       UIConfig       `toml:"ui"`
+}
+
+var (
+	mu   sync.RWMutex
+	cfg  *Config
+	path string
+)
+
+func Dir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config", "p2p-chat")
+}
+
+func Path() string {
+	return filepath.Join(Dir(), "config.toml")
+}
+
+func Load() (*Config, error) {
+	mu.Lock()
+	defer mu.Unlock()
+
+	path = Path()
+	if err := os.MkdirAll(Dir(), 0700); err != nil {
+		return nil, err
+	}
+
+	cfg = &Config{
+		Identity: IdentityConfig{
+			DisplayName: hostname(),
+		},
+		Network: NetworkConfig{
+			Port:        7777,
+			RTPPortBase: 7778,
+			MDNSService: "_p2pchat._tcp",
+		},
+		Media: MediaConfig{
+			VideoCodec:      "av1",
+			VideoMaxRes:     "2160p",
+			VideoMaxFPS:     60,
+			AudioBitrate:    1440,
+			AudioSampleRate: 48000,
+		},
+		UI: UIConfig{
+			AutostartUI: true,
+		},
+	}
+
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return cfg, save(cfg)
+	}
+
+	if _, err := toml.DecodeFile(path, cfg); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+func Get() *Config {
+	mu.RLock()
+	defer mu.RUnlock()
+	return cfg
+}
+
+func Set(key, value string) error {
+	mu.Lock()
+	defer mu.Unlock()
+
+	switch key {
+	case "identity.display_name":
+		cfg.Identity.DisplayName = value
+	case "media.video_codec":
+		cfg.Media.VideoCodec = value
+	case "media.video_max_res":
+		cfg.Media.VideoMaxRes = value
+	}
+	return save(cfg)
+}
+
+func SetVideoCodec(codec string) error {
+	mu.Lock()
+	defer mu.Unlock()
+	cfg.Media.VideoCodec = codec
+	return save(cfg)
+}
+
+func SetPublicKey(pk string) error {
+	mu.Lock()
+	defer mu.Unlock()
+	cfg.Identity.PublicKey = pk
+	return save(cfg)
+}
+
+func save(c *Config) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return toml.NewEncoder(f).Encode(c)
+}
+
+func hostname() string {
+	h, err := os.Hostname()
+	if err != nil {
+		return "unknown"
+	}
+	return h
+}
