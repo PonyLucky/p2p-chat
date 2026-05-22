@@ -11,13 +11,26 @@ import (
 	"github.com/mappu/miqt/qt6/mainthread"
 	miqtqml "github.com/mappu/miqt/qt6/qml"
 
+	"p2p-chat/internal/config"
 	"p2p-chat/ui/models"
 	uirpc "p2p-chat/ui/rpc"
 )
 
+// cfgPropToKey maps QML property names on the cfg map to daemon config keys.
+var cfgPropToKey = map[string]string{
+	"displayName": "identity.display_name",
+	"videoCodec":  "media.video_codec",
+	"videoMaxRes": "media.video_max_res",
+	"videoMaxFPS": "media.video_max_fps",
+	"audioBitrate": "media.audio_bitrate",
+	"tcpPort":     "network.port",
+	"rtpPortBase": "network.rtp_port_base",
+}
+
 var (
 	app       *qt6.QApplication
 	engine    *miqtqml.QQmlApplicationEngine
+	cfgMap    *miqtqml.QQmlPropertyMap
 	rpcClient *uirpc.Client
 	peerModel *models.PeerModel
 	msgModel  *models.MessageModel
@@ -79,12 +92,28 @@ func Run() {
 	ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
 
+	// Config property map: QML reads/writes cfg.xxx; OnValueChanged saves to daemon
+	cfgMap = miqtqml.NewQQmlPropertyMap()
+	cfgMap.OnValueChanged(func(key string, value *qt6.QVariant) {
+		// Convert camelCase property name to dotted config key (first camel boundary → dot)
+		// e.g. videoCodec → media.video_codec is handled by cfgPropToKey
+		configKey, ok := cfgPropToKey[key]
+		if !ok {
+			return
+		}
+		if err := config.Set(configKey, value.ToString()); err != nil {
+			log.Printf("cfg.Set %s: %v", configKey, err)
+		}
+	})
+	ctx.SetContextProperty("cfg", cfgMap.QObject)
+
 	// Load QML file from disk
 	qmlPath := qmlMainFile()
 	engine.LoadWithFilePath(qmlPath)
 
 	if rpcClient != nil {
 		go loadPeers()
+		bridge.LoadConfig()
 	}
 
 	qt6.QApplication_Exec()

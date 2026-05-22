@@ -28,21 +28,21 @@ Dialog {
         Label {
             text: "📞"
             font.pixelSize: 48
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         Label {
             text: (peerName || "Un pair") + " vous appelle"
             font.pixelSize: 16
             color: "white"
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         Label {
             text: "Type : " + (callType === "audio" ? "Audio" : "Audio + Partage d'écran")
             font.pixelSize: 13
             color: "#aaaacc"
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         RowLayout {

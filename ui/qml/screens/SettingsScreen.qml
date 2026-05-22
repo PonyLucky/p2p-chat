@@ -63,29 +63,24 @@ Item {
 
                             Label { text: "Nom affiché"; color: "#aaaacc" }
                             TextField {
-                                id: displayNameField
                                 Layout.fillWidth: true
+                                text: cfg.displayName
                                 placeholderText: "Votre nom..."
                                 color: "white"
-                                background: Rectangle {
-                                    color: "#2a2a4e"
-                                    radius: 4
-                                }
-                                onEditingFinished: {
-                                    bridge.setConfig("identity.display_name", text)
-                                }
+                                background: Rectangle { color: "#2a2a4e"; radius: 4 }
+                                onEditingFinished: cfg.displayName = text
                             }
 
                             Label { text: "Clé publique"; color: "#aaaacc" }
                             TextArea {
                                 Layout.fillWidth: true
                                 readOnly: true
+                                text: cfg.publicKey
                                 color: "#66aaff"
                                 background: Rectangle { color: "#2a2a4e"; radius: 4 }
                                 wrapMode: Text.WrapAnywhere
                                 font.family: "monospace"
                                 font.pixelSize: 11
-                                text: "" // loaded from config
                             }
                         }
                     }
@@ -109,16 +104,16 @@ Item {
 
                             Label { text: "Port TCP"; color: "#aaaacc" }
                             SpinBox {
-                                id: portField
-                                from: 1024; to: 65535; value: 7777
-                                onValueModified: bridge.setConfig("network.port", value.toString())
+                                from: 1024; to: 65535
+                                value: cfg.tcpPort || 7777
+                                onValueModified: cfg.tcpPort = value
                             }
 
                             Label { text: "Port RTP base"; color: "#aaaacc" }
                             SpinBox {
-                                id: rtpPortField
-                                from: 1024; to: 65535; value: 7778
-                                onValueModified: bridge.setConfig("network.rtp_port_base", value.toString())
+                                from: 1024; to: 65535
+                                value: cfg.rtpPortBase || 7778
+                                onValueModified: cfg.rtpPortBase = value
                             }
                         }
                     }
@@ -143,28 +138,30 @@ Item {
                             Label { text: "Codec vidéo"; color: "#aaaacc" }
                             ComboBox {
                                 model: ["av1", "h264"]
-                                onActivated: bridge.setConfig("media.video_codec", currentText)
+                                currentIndex: Math.max(0, model.indexOf(cfg.videoCodec))
+                                onActivated: cfg.videoCodec = currentText
                             }
 
                             Label { text: "Résolution max"; color: "#aaaacc" }
                             ComboBox {
                                 model: ["720p", "1080p", "2160p"]
-                                currentIndex: 2
-                                onActivated: bridge.setConfig("media.video_max_res", currentText)
+                                currentIndex: Math.max(0, model.indexOf(cfg.videoMaxRes))
+                                onActivated: cfg.videoMaxRes = currentText
                             }
 
                             Label { text: "FPS max"; color: "#aaaacc" }
                             ComboBox {
                                 model: [30, 60]
-                                currentIndex: 1
-                                onActivated: bridge.setConfig("media.video_max_fps", currentText)
+                                currentIndex: Math.max(0, model.indexOf(cfg.videoMaxFPS))
+                                onActivated: cfg.videoMaxFPS = parseInt(currentText)
                             }
 
                             Label { text: "Bitrate audio (kbps)"; color: "#aaaacc" }
                             SpinBox {
-                                from: 32; to: 2000; value: 1440
+                                from: 32; to: 2000
                                 stepSize: 64
-                                onValueModified: bridge.setConfig("media.audio_bitrate", value.toString())
+                                value: cfg.audioBitrate || 1440
+                                onValueModified: cfg.audioBitrate = value
                             }
                         }
                     }

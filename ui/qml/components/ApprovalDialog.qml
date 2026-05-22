@@ -28,7 +28,7 @@ Dialog {
         Label {
             text: "👤"
             font.pixelSize: 40
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         Label {
@@ -36,14 +36,14 @@ Dialog {
             font.pixelSize: 16
             font.bold: true
             color: "white"
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         Label {
             text: "Premier contact — vérifiez l'identité"
             font.pixelSize: 13
             color: "#aaaacc"
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignHCenter
         }
 
         Rectangle {

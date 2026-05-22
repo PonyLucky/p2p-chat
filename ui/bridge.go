@@ -124,6 +124,40 @@ func (b *Bridge) BlockPeer(peerID int) {
 	})
 }
 
+// LoadConfig fetches the current config from the daemon and populates the cfg QQmlPropertyMap.
+func (b *Bridge) LoadConfig() {
+	b.callAsync("config.get", nil, func(raw json.RawMessage) {
+		var c struct {
+			Identity struct {
+				DisplayName string `json:"display_name"`
+				PublicKey   string `json:"public_key"`
+			} `json:"identity"`
+			Network struct {
+				Port        int `json:"port"`
+				RTPPortBase int `json:"rtp_port_base"`
+			} `json:"network"`
+			Media struct {
+				VideoCodec   string `json:"video_codec"`
+				VideoMaxRes  string `json:"video_max_res"`
+				VideoMaxFPS  int    `json:"video_max_fps"`
+				AudioBitrate int    `json:"audio_bitrate"`
+			} `json:"media"`
+		}
+		if err := json.Unmarshal(raw, &c); err != nil {
+			log.Printf("LoadConfig: %v", err)
+			return
+		}
+		cfgMap.Insert("displayName", qt6.NewQVariant11(c.Identity.DisplayName))
+		cfgMap.Insert("publicKey", qt6.NewQVariant11(c.Identity.PublicKey))
+		cfgMap.Insert("videoCodec", qt6.NewQVariant11(c.Media.VideoCodec))
+		cfgMap.Insert("videoMaxRes", qt6.NewQVariant11(c.Media.VideoMaxRes))
+		cfgMap.Insert("videoMaxFPS", qt6.NewQVariant5(uint(c.Media.VideoMaxFPS)))
+		cfgMap.Insert("audioBitrate", qt6.NewQVariant5(uint(c.Media.AudioBitrate)))
+		cfgMap.Insert("tcpPort", qt6.NewQVariant5(uint(c.Network.Port)))
+		cfgMap.Insert("rtpPortBase", qt6.NewQVariant5(uint(c.Network.RTPPortBase)))
+	})
+}
+
 // SetConfig sets a daemon configuration key/value.
 func (b *Bridge) SetConfig(key, value string) {
 	b.callAsync("config.set", map[string]string{"key": key, "value": value}, nil)

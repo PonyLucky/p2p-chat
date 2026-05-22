@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 
 	"github.com/BurntSushi/toml"
@@ -73,7 +74,7 @@ func Load() (*Config, error) {
 		},
 		Media: MediaConfig{
 			VideoCodec:      "av1",
-			VideoMaxRes:     "2160p",
+			VideoMaxRes:     "1080p",
 			VideoMaxFPS:     60,
 			AudioBitrate:    1440,
 			AudioSampleRate: 48000,
@@ -110,6 +111,22 @@ func Set(key, value string) error {
 		cfg.Media.VideoCodec = value
 	case "media.video_max_res":
 		cfg.Media.VideoMaxRes = value
+	case "media.video_max_fps":
+		if n, err := strconv.Atoi(value); err == nil {
+			cfg.Media.VideoMaxFPS = n
+		}
+	case "media.audio_bitrate":
+		if n, err := strconv.Atoi(value); err == nil {
+			cfg.Media.AudioBitrate = n
+		}
+	case "network.port":
+		if n, err := strconv.Atoi(value); err == nil {
+			cfg.Network.Port = n
+		}
+	case "network.rtp_port_base":
+		if n, err := strconv.Atoi(value); err == nil {
+			cfg.Network.RTPPortBase = n
+		}
 	}
 	return save(cfg)
 }
