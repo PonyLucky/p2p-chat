@@ -123,15 +123,25 @@ func main() {
 		log.Fatalf("network: %v", err)
 	}
 
-	// Initialize systray (non-blocking, runs in goroutine)
+	// shutdownCh is closed by onQuit to unblock the main thread (AutostartUI=false).
+	shutdownCh := make(chan struct{})
+
+	// Initialize systray. tray.Run() calls systray.Register() which is non-blocking;
+	// Qt's GLib event dispatcher handles the appindicator events.
 	iconData, _ := readRelativeToExe("assets/icon.png")
 	tray.Init(iconData, func() {
 		ui.ShowWindow()
 	}, func() {
 		rpcServer.Stop()
-		os.Exit(0)
+		discovery.Stop()
+		tray.Quit()
+		if cfg.UI.AutostartUI {
+			ui.Quit()
+		} else {
+			close(shutdownCh)
+		}
 	})
-	go tray.Run()
+	tray.Run()
 
 	// Handle shutdown signals in background
 	go func() {
@@ -145,13 +155,18 @@ func main() {
 		os.Exit(0)
 	}()
 
-	// Run Qt UI on main thread (blocks until window is closed or app quits)
+	// Block the main thread until the app should exit.
 	if cfg.UI.AutostartUI {
 		ui.Run()
 	} else {
-		// Block main thread waiting for show signal
-		select {}
+		<-shutdownCh
 	}
+
+	// Final cleanup after Qt (or shutdownCh) exits.
+	rpcServer.Stop()
+	discovery.Stop()
+	tray.Quit()
+	os.Exit(0)
 }
 
 func readRelativeToExe(rel string) ([]byte, error) {

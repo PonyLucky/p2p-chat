@@ -249,6 +249,13 @@ func loadPeers() {
 	})
 }
 
+// Quit asks the Qt event loop to exit. Safe to call from any goroutine.
+func Quit() {
+	mainthread.Start(func() {
+		qt6.QCoreApplication_Quit()
+	})
+}
+
 // ShowWindow brings the main window to front, safe to call from any goroutine.
 func ShowWindow() {
 	if engine == nil {

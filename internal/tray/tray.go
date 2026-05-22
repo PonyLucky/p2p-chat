@@ -1,15 +1,13 @@
 package tray
 
 import (
-	"log"
-
 	"github.com/getlantern/systray"
 )
 
 var (
-	onOpen  func()
-	onQuit  func()
-	icon    []byte
+	onOpen func()
+	onQuit func()
+	icon   []byte
 )
 
 func Init(iconData []byte, openFn, quitFn func()) {
@@ -18,8 +16,13 @@ func Init(iconData []byte, openFn, quitFn func()) {
 	onQuit = quitFn
 }
 
+// Run registers the systray without starting a separate GTK event loop.
+// Qt's GLib event dispatcher (QEventDispatcherGlib) already iterates
+// g_main_context_default(), so GTK/appindicator events are handled by Qt.
+// Running gtk_main() in a goroutine alongside Qt would cause both to compete
+// for the same GLib default context, leading to GLib assertion failures.
 func Run() {
-	systray.Run(onReady, onExit)
+	systray.Register(onReady, nil)
 }
 
 func onReady() {
@@ -48,10 +51,6 @@ func onReady() {
 			}
 		}
 	}()
-}
-
-func onExit() {
-	log.Println("systray exited")
 }
 
 func Quit() {
