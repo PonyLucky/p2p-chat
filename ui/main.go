@@ -94,6 +94,11 @@ func Run() {
 
 	// Config property map: QML reads/writes cfg.xxx; OnValueChanged saves to daemon
 	cfgMap = miqtqml.NewQQmlPropertyMap()
+	// Pre-seed string keys so QML doesn't see undefined before LoadConfig completes.
+	cfgMap.Insert("displayName", qt6.NewQVariant11(""))
+	cfgMap.Insert("publicKey", qt6.NewQVariant11(""))
+	cfgMap.Insert("videoCodec", qt6.NewQVariant11(""))
+	cfgMap.Insert("videoMaxRes", qt6.NewQVariant11(""))
 	cfgMap.OnValueChanged(func(key string, value *qt6.QVariant) {
 		// Convert camelCase property name to dotted config key (first camel boundary → dot)
 		// e.g. videoCodec → media.video_codec is handled by cfgPropToKey
