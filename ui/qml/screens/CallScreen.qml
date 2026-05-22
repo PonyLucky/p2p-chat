@@ -13,51 +13,100 @@ Item {
     signal hangUp()
     signal screenshareToggled(bool enabled)
 
+    readonly property color bgBase:      "#232629"
+    readonly property color bgNormal:    "#31363b"
+    readonly property color bgAlternate: "#3d4248"
+    readonly property color textNormal:  "#eff0f1"
+    readonly property color textSubtle:  "#9fa4aa"
+    readonly property color accent:      "#3daee9"
+    readonly property color borderColor: "#54585d"
+
     Rectangle {
         anchors.fill: parent
-        color: "#0d0d1a"
+        color: root.bgBase
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
 
-            // Top bar
+            // ── Top bar ───────────────────────────────────────────────────────
             Rectangle {
                 Layout.fillWidth: true
                 height: 56
-                color: "#16213e"
+                color: root.bgBase
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: root.borderColor
+                }
 
                 RowLayout {
                     anchors {
                         fill: parent
-                        margins: 12
+                        leftMargin: 20
+                        rightMargin: 20
+                    }
+                    spacing: 12
+
+                    // Peer avatar
+                    Rectangle {
+                        width: 36
+                        height: 36
+                        radius: 18
+                        color: root.accent
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: peerName.length > 0 ? peerName[0].toUpperCase() : "?"
+                            font.pixelSize: 15
+                            font.bold: true
+                            color: "white"
+                        }
                     }
 
-                    Label {
-                        text: "Appel avec " + peerName
-                        font.pixelSize: 16
-                        font.bold: true
-                        color: "white"
+                    Column {
+                        spacing: 2
+                        Label {
+                            text: "Appel avec " + peerName
+                            font.pixelSize: 15
+                            font.bold: true
+                            color: root.textNormal
+                        }
+                        Label {
+                            text: root.screenshareActive ? "Partage d'écran actif" : "Audio uniquement"
+                            font.pixelSize: 11
+                            color: root.screenshareActive ? root.accent : root.textSubtle
+                        }
                     }
 
                     Item { Layout.fillWidth: true }
 
-                    // Call timer
-                    Label {
-                        id: callTimer
-                        text: "00:00"
-                        color: "#4caf50"
-                        font.pixelSize: 14
-                        font.family: "monospace"
+                    // Timer badge
+                    Rectangle {
+                        height: 28
+                        width: timerLabel.implicitWidth + 20
+                        radius: 14
+                        color: root.bgAlternate
+
+                        Label {
+                            id: timerLabel
+                            anchors.centerIn: parent
+                            text: "00:00"
+                            color: "#27ae60"
+                            font.pixelSize: 13
+                            font.family: "monospace"
+                        }
                     }
                 }
             }
 
-            // Screenshare video area
+            // ── Video / placeholder area ──────────────────────────────────────
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: "#050510"
+                color: "#18191e"
 
                 VideoOutput {
                     id: videoOutput
@@ -66,78 +115,151 @@ Item {
                     visible: root.screenshareActive
                 }
 
-                // Placeholder when no screenshare
                 Column {
                     anchors.centerIn: parent
-                    spacing: 16
+                    spacing: 20
                     visible: !root.screenshareActive
 
-                    Label {
+                    // Pulsing circle
+                    Rectangle {
+                        width: 120
+                        height: 120
+                        radius: 60
+                        color: Qt.rgba(61, 174, 233, 0.12)
+                        border.color: Qt.rgba(61, 174, 233, 0.3)
+                        border.width: 2
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "🎙"
-                        font.pixelSize: 64
+
+                        SequentialAnimation on scale {
+                            running: true
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 1.06; duration: 900; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1.00; duration: 900; easing.type: Easing.InOutSine }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "🎙"
+                            font.pixelSize: 48
+                        }
                     }
+
                     Label {
-                        text: "Appel audio actif"
-                        color: "#4caf50"
+                        text: "Appel audio en cours"
+                        color: root.textNormal
                         font.pixelSize: 18
+                        font.bold: true
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
+
                     Label {
-                        text: "Partagez votre écran pour la vidéo"
-                        color: "#666688"
+                        text: "Partagez votre écran pour activer la vidéo"
+                        color: root.textSubtle
                         font.pixelSize: 13
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
             }
 
-            // Controls bar
+            // ── Controls bar ─────────────────────────────────────────────────
             Rectangle {
                 Layout.fillWidth: true
-                height: 72
-                color: "#16213e"
+                height: 80
+                color: root.bgBase
 
-                RowLayout {
+                Rectangle {
+                    anchors.top: parent.top
+                    width: parent.width
+                    height: 1
+                    color: root.borderColor
+                }
+
+                Row {
                     anchors.centerIn: parent
-                    spacing: 24
+                    spacing: 16
 
-                    // Screenshare button
-                    Button {
-                        text: root.screenshareActive ? "Arrêter partage" : "Partager écran"
-                        icon.name: "video-display"
-                        checkable: true
-                        checked: root.screenshareActive
-                        highlighted: root.screenshareActive
-                        onClicked: {
-                            root.screenshareActive = !root.screenshareActive
-                            root.screenshareToggled(root.screenshareActive)
+                    // Screenshare toggle
+                    Rectangle {
+                        width: 160
+                        height: 44
+                        radius: 22
+                        color: root.screenshareActive ? Qt.rgba(61, 174, 233, 0.2)
+                               : (ssHover.containsMouse ? root.bgAlternate : root.bgNormal)
+                        border.color: root.screenshareActive ? root.accent : root.borderColor
+                        border.width: 1
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Text {
+                                text: "🖥"
+                                font.pixelSize: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: root.screenshareActive ? "Arrêter" : "Partager"
+                                color: root.screenshareActive ? root.accent : root.textNormal
+                                font.pixelSize: 14
+                                font.bold: root.screenshareActive
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: ssHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.screenshareActive = !root.screenshareActive
+                                root.screenshareToggled(root.screenshareActive)
+                            }
                         }
                     }
 
                     // Hang up button
-                    Button {
-                        text: "Raccrocher"
-                        highlighted: true
-                        background: Rectangle {
-                            color: parent.down ? "#b71c1c" : "#e53935"
-                            radius: 4
+                    Rectangle {
+                        width: 140
+                        height: 44
+                        radius: 22
+                        color: hangMouse.containsMouse ? "#c0392b" : "#e74c3c"
+
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Text {
+                                text: "📵"
+                                font.pixelSize: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: "Raccrocher"
+                                color: "white"
+                                font.pixelSize: 14
+                                font.bold: true
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
-                        contentItem: Label {
-                            text: parent.text
-                            color: "white"
-                            font.pixelSize: 14
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+
+                        MouseArea {
+                            id: hangMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.hangUp()
                         }
-                        onClicked: root.hangUp()
                     }
                 }
             }
         }
     }
 
-    // Call timer
     Timer {
         id: timerTick
         interval: 1000
@@ -148,11 +270,10 @@ Item {
             seconds++
             var m = Math.floor(seconds / 60)
             var s = seconds % 60
-            callTimer.text = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+            timerLabel.text = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
         }
     }
 
-    // Connect screenshare stream
     Connections {
         target: null
         function onScreenshareSHMKeyChanged() {

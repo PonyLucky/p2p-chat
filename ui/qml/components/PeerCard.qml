@@ -13,13 +13,24 @@ Rectangle {
     signal selected()
     signal callClicked()
 
+    readonly property color bgBase:      "#232629"
+    readonly property color bgHover:     "#2d3136"
+    readonly property color bgAlternate: "#3d4248"
+    readonly property color textNormal:  "#eff0f1"
+    readonly property color textSubtle:  "#9fa4aa"
+    readonly property color accent:      "#3daee9"
+
     height: 64
-    color: mouseArea.containsMouse ? "#1e2a4a" : "transparent"
+    color: mouseArea.containsMouse ? bgHover : "transparent"
+    radius: 6
+
+    Behavior on color { ColorAnimation { duration: 100 } }
 
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
         onClicked: root.selected()
     }
 
@@ -27,33 +38,35 @@ Rectangle {
         anchors {
             fill: parent
             leftMargin: 12
-            rightMargin: 12
+            rightMargin: 8
+            topMargin: 8
+            bottomMargin: 8
         }
-        spacing: 10
+        spacing: 12
 
-        // Avatar / status indicator
+        // Avatar
         Rectangle {
             width: 40
             height: 40
             radius: 20
-            color: statusColor()
+            color: avatarColor()
 
             Label {
                 anchors.centerIn: parent
                 text: displayName.length > 0 ? displayName[0].toUpperCase() : "?"
-                font.pixelSize: 18
+                font.pixelSize: 16
                 font.bold: true
                 color: "white"
             }
 
-            // Online indicator
+            // Online indicator dot
             Rectangle {
-                width: 10
-                height: 10
-                radius: 5
-                color: status === "connected" ? "#4caf50" :
-                       status === "discovered" ? "#ff9800" : "#555577"
-                border.color: "#16213e"
+                width: 12
+                height: 12
+                radius: 6
+                color: status === "connected"  ? "#27ae60" :
+                       status === "discovered" ? "#f67400" : "#54585d"
+                border.color: root.bgBase
                 border.width: 2
                 anchors {
                     bottom: parent.bottom
@@ -62,53 +75,67 @@ Rectangle {
             }
         }
 
-        // Name and hostname
+        // Text
         Column {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 3
 
             Label {
-                text: displayName
+                text: displayName || "Inconnu"
                 font.pixelSize: 14
-                font.bold: true
-                color: "white"
+                font.weight: Font.Medium
+                color: root.textNormal
                 elide: Text.ElideRight
                 width: parent.width
             }
 
             Label {
                 text: hostname
-                font.pixelSize: 11
-                color: "#888899"
+                font.pixelSize: 12
+                color: root.textSubtle
                 elide: Text.ElideRight
                 width: parent.width
             }
         }
 
-        // Call button (visible on hover)
-        ToolButton {
-            text: "📞"
-            font.pixelSize: 16
+        // Call button (hover only, connected only)
+        Rectangle {
+            width: 32
+            height: 32
+            radius: 16
             visible: mouseArea.containsMouse && status === "connected"
+            color: callMouse.containsMouse ? "#27ae60" : root.bgAlternate
+
+            Behavior on color { ColorAnimation { duration: 100 } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "📞"
+                font.pixelSize: 14
+            }
+
+            MouseArea {
+                id: callMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    mouse.accepted = true
+                    root.callClicked()
+                }
+            }
+
             ToolTip.text: "Appeler"
-            ToolTip.visible: hovered
-            onClicked: root.callClicked()
+            ToolTip.visible: callMouse.containsMouse
+            ToolTip.delay: 400
         }
     }
 
-    // Bottom divider
-    Rectangle {
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: 1
-        color: "#1e2a4a"
-    }
-
-    function statusColor() {
-        switch (status) {
-            case "connected":  return "#0f3460"
-            case "discovered": return "#1a3a20"
-            default:           return "#2a2a4e"
-        }
+    function avatarColor() {
+        // Stable color derived from name
+        var colors = ["#3daee9", "#8e44ad", "#16a085", "#d35400", "#2980b9", "#27ae60"]
+        var idx = 0
+        for (var i = 0; i < displayName.length; i++) idx += displayName.charCodeAt(i)
+        return colors[idx % colors.length]
     }
 }

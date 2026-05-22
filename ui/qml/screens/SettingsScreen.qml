@@ -7,164 +7,481 @@ Item {
 
     signal back()
 
+    readonly property color bgBase:      "#232629"
+    readonly property color bgNormal:    "#31363b"
+    readonly property color bgAlternate: "#3d4248"
+    readonly property color textNormal:  "#eff0f1"
+    readonly property color textSubtle:  "#9fa4aa"
+    readonly property color accent:      "#3daee9"
+    readonly property color borderColor: "#54585d"
+
     Rectangle {
         anchors.fill: parent
-        color: "#1a1a2e"
+        color: root.bgNormal
 
         ColumnLayout {
-            anchors {
-                fill: parent
-                margins: 24
-            }
-            spacing: 16
+            anchors.fill: parent
+            spacing: 0
 
-            // Header
-            RowLayout {
+            // ── Header bar ───────────────────────────────────────────────────
+            Rectangle {
                 Layout.fillWidth: true
+                height: 56
+                color: root.bgBase
 
-                Button {
-                    text: "← Retour"
-                    flat: true
-                    onClicked: root.back()
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: root.borderColor
                 }
 
-                Label {
-                    text: "Paramètres"
-                    font.pixelSize: 22
-                    font.bold: true
-                    color: "white"
+                RowLayout {
+                    anchors {
+                        fill: parent
+                        leftMargin: 12
+                        rightMargin: 20
+                    }
+                    spacing: 8
+
+                    Rectangle {
+                        width: 36; height: 36; radius: 18
+                        color: backMouse.containsMouse ? Qt.rgba(61, 174, 233, 0.12) : "transparent"
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "←"
+                            font.pixelSize: 18
+                            color: backMouse.containsMouse ? root.accent : root.textSubtle
+                        }
+
+                        MouseArea {
+                            id: backMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.back()
+                        }
+                    }
+
+                    Label {
+                        text: "Paramètres"
+                        font.pixelSize: 16
+                        font.bold: true
+                        color: root.textNormal
+                    }
+
+                    Item { Layout.fillWidth: true }
                 }
             }
 
-            // Settings form
+            // ── Scrollable content ───────────────────────────────────────────
             ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: parent.width
-                    spacing: 20
+                    width: Math.min(parent.width, 640)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 16
 
-                    // Identity section
-                    GroupBox {
+                    Item { height: 8 }
+
+                    // ── Identity ─────────────────────────────────────────────
+                    Rectangle {
                         Layout.fillWidth: true
-                        title: "Identité"
-                        label: Label {
-                            text: parent.title
-                            color: "#e94560"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
+                        Layout.leftMargin: 24
+                        Layout.rightMargin: 24
+                        color: root.bgBase
+                        radius: 8
+                        border.color: root.borderColor
+                        border.width: 1
+                        implicitHeight: identityColumn.implicitHeight
 
                         ColumnLayout {
-                            anchors.fill: parent
-                            spacing: 8
+                            id: identityColumn
+                            anchors { left: parent.left; right: parent.right; top: parent.top }
+                            spacing: 0
 
-                            Label { text: "Nom affiché"; color: "#aaaacc" }
-                            TextField {
+                            // Section header
+                            Rectangle {
                                 Layout.fillWidth: true
-                                text: cfg.displayName
-                                placeholderText: "Votre nom..."
-                                color: "white"
-                                background: Rectangle { color: "#2a2a4e"; radius: 4 }
-                                onEditingFinished: cfg.displayName = text
+                                height: 44
+                                color: root.bgAlternate
+                                radius: 8
+
+                                // Square bottom corners only
+                                Rectangle {
+                                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                                    height: 8
+                                    color: root.bgAlternate
+                                }
+
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    spacing: 10
+                                    Text   { text: "👤"; font.pixelSize: 16 }
+                                    Label  { text: "Identité"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
+                                }
                             }
 
-                            Label { text: "Clé publique"; color: "#aaaacc" }
-                            TextArea {
+                            // Content
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                readOnly: true
-                                text: cfg.publicKey
-                                color: "#66aaff"
-                                background: Rectangle { color: "#2a2a4e"; radius: 4 }
-                                wrapMode: Text.WrapAnywhere
-                                font.family: "monospace"
-                                font.pixelSize: 11
+                                Layout.margins: 20
+                                spacing: 10
+
+                                Label { text: "Nom affiché"; color: root.textSubtle; font.pixelSize: 13 }
+                                TextField {
+                                    Layout.fillWidth: true
+                                    text: cfg.displayName
+                                    placeholderText: "Votre nom…"
+                                    color: root.textNormal
+                                    placeholderTextColor: root.textSubtle
+                                    font.pixelSize: 14
+                                    selectByMouse: true
+                                    leftPadding: 12; height: 36
+                                    background: Rectangle {
+                                        color: parent.activeFocus ? root.bgNormal : root.bgAlternate
+                                        radius: 6
+                                        border.color: parent.activeFocus ? root.accent : root.borderColor
+                                        border.width: 1
+                                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    }
+                                    onEditingFinished: cfg.displayName = text
+                                }
+
+                                Label { text: "Clé publique"; color: root.textSubtle; font.pixelSize: 13 }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 56
+                                    color: root.bgNormal
+                                    radius: 6
+                                    border.color: root.borderColor
+                                    border.width: 1
+
+                                    TextArea {
+                                        anchors { fill: parent; margins: 8 }
+                                        readOnly: true
+                                        text: cfg.publicKey
+                                        color: root.accent
+                                        background: null
+                                        wrapMode: Text.WrapAnywhere
+                                        font.family: "monospace"
+                                        font.pixelSize: 11
+                                        selectByMouse: true
+                                    }
+                                }
+
+                                Item { height: 4 }
                             }
                         }
                     }
 
-                    // Network section
-                    GroupBox {
+                    // ── Network ──────────────────────────────────────────────
+                    Rectangle {
                         Layout.fillWidth: true
-                        title: "Réseau"
-                        label: Label {
-                            text: parent.title
-                            color: "#e94560"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
+                        Layout.leftMargin: 24
+                        Layout.rightMargin: 24
+                        color: root.bgBase
+                        radius: 8
+                        border.color: root.borderColor
+                        border.width: 1
+                        implicitHeight: networkColumn.implicitHeight
 
-                        GridLayout {
-                            columns: 2
-                            anchors.fill: parent
-                            columnSpacing: 12
-                            rowSpacing: 8
+                        ColumnLayout {
+                            id: networkColumn
+                            anchors { left: parent.left; right: parent.right; top: parent.top }
+                            spacing: 0
 
-                            Label { text: "Port TCP"; color: "#aaaacc" }
-                            SpinBox {
-                                from: 1024; to: 65535
-                                value: cfg.tcpPort || 7777
-                                onValueModified: cfg.tcpPort = value
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 44
+                                color: root.bgAlternate
+                                radius: 8
+
+                                Rectangle {
+                                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                                    height: 8
+                                    color: root.bgAlternate
+                                }
+
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    spacing: 10
+                                    Text   { text: "🌐"; font.pixelSize: 16 }
+                                    Label  { text: "Réseau"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
+                                }
                             }
 
-                            Label { text: "Port RTP base"; color: "#aaaacc" }
-                            SpinBox {
-                                from: 1024; to: 65535
-                                value: cfg.rtpPortBase || 7778
-                                onValueModified: cfg.rtpPortBase = value
+                            GridLayout {
+                                Layout.fillWidth: true
+                                Layout.margins: 20
+                                columns: 2
+                                columnSpacing: 20
+                                rowSpacing: 12
+
+                                Label { text: "Port TCP"; color: root.textSubtle; font.pixelSize: 13 }
+                                SpinBox {
+                                    from: 1024; to: 65535
+                                    value: cfg.tcpPort || 7777
+                                    onValueModified: cfg.tcpPort = value
+                                    implicitHeight: 36
+                                    implicitWidth: 140
+                                    editable: true
+                                    contentItem: TextInput {
+                                        text: parent.textFromValue(parent.value, parent.locale)
+                                        font.pixelSize: 13
+                                        color: root.textNormal
+                                        horizontalAlignment: Qt.AlignHCenter
+                                        verticalAlignment: Qt.AlignVCenter
+                                        readOnly: !parent.editable
+                                        validator: parent.validator
+                                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                                    }
+                                    background: Rectangle {
+                                        color: root.bgAlternate; radius: 6
+                                        border.color: parent.activeFocus ? root.accent : root.borderColor
+                                        border.width: 1
+                                    }
+                                    up.indicator: Rectangle {
+                                        x: parent.width - width - 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                    down.indicator: Rectangle {
+                                        x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                }
+
+                                Label { text: "Port RTP base"; color: root.textSubtle; font.pixelSize: 13 }
+                                SpinBox {
+                                    from: 1024; to: 65535
+                                    value: cfg.rtpPortBase || 7778
+                                    onValueModified: cfg.rtpPortBase = value
+                                    implicitHeight: 36
+                                    implicitWidth: 140
+                                    editable: true
+                                    contentItem: TextInput {
+                                        text: parent.textFromValue(parent.value, parent.locale)
+                                        font.pixelSize: 13
+                                        color: root.textNormal
+                                        horizontalAlignment: Qt.AlignHCenter
+                                        verticalAlignment: Qt.AlignVCenter
+                                        readOnly: !parent.editable
+                                        validator: parent.validator
+                                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                                    }
+                                    background: Rectangle {
+                                        color: root.bgAlternate; radius: 6
+                                        border.color: parent.activeFocus ? root.accent : root.borderColor
+                                        border.width: 1
+                                    }
+                                    up.indicator: Rectangle {
+                                        x: parent.width - width - 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                    down.indicator: Rectangle {
+                                        x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                }
                             }
+
+                            Item { height: 8 }
                         }
                     }
 
-                    // Media section
-                    GroupBox {
+                    // ── Media ────────────────────────────────────────────────
+                    Rectangle {
                         Layout.fillWidth: true
-                        title: "Média"
-                        label: Label {
-                            text: parent.title
-                            color: "#e94560"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
+                        Layout.leftMargin: 24
+                        Layout.rightMargin: 24
+                        color: root.bgBase
+                        radius: 8
+                        border.color: root.borderColor
+                        border.width: 1
+                        implicitHeight: mediaColumn.implicitHeight
 
-                        GridLayout {
-                            columns: 2
-                            anchors.fill: parent
-                            columnSpacing: 12
-                            rowSpacing: 8
+                        ColumnLayout {
+                            id: mediaColumn
+                            anchors { left: parent.left; right: parent.right; top: parent.top }
+                            spacing: 0
 
-                            Label { text: "Codec vidéo"; color: "#aaaacc" }
-                            ComboBox {
-                                model: ["av1", "h264"]
-                                currentIndex: Math.max(0, model.indexOf(cfg.videoCodec))
-                                onActivated: cfg.videoCodec = currentText
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 44
+                                color: root.bgAlternate
+                                radius: 8
+
+                                Rectangle {
+                                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                                    height: 8
+                                    color: root.bgAlternate
+                                }
+
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    spacing: 10
+                                    Text   { text: "🎬"; font.pixelSize: 16 }
+                                    Label  { text: "Média"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
+                                }
                             }
 
-                            Label { text: "Résolution max"; color: "#aaaacc" }
-                            ComboBox {
-                                model: ["720p", "1080p", "2160p"]
-                                currentIndex: Math.max(0, model.indexOf(cfg.videoMaxRes))
-                                onActivated: cfg.videoMaxRes = currentText
+                            GridLayout {
+                                Layout.fillWidth: true
+                                Layout.margins: 20
+                                columns: 2
+                                columnSpacing: 20
+                                rowSpacing: 12
+
+                                Label { text: "Codec vidéo"; color: root.textSubtle; font.pixelSize: 13 }
+                                ComboBox {
+                                    implicitHeight: 36; implicitWidth: 140
+                                    model: ["av1", "h264"]
+                                    currentIndex: Math.max(0, model.indexOf(cfg.videoCodec))
+                                    onActivated: cfg.videoCodec = currentText
+                                    contentItem: Text {
+                                        leftPadding: 12; text: parent.displayText
+                                        font.pixelSize: 13; color: root.textNormal
+                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                    }
+                                    background: Rectangle {
+                                        color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
+                                        border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
+                                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
+                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                    }
+                                    delegate: ItemDelegate {
+                                        width: parent.width - 8; height: 32
+                                        highlighted: parent.highlightedIndex === index
+                                        contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
+                                                            verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+                                        background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
+                                    }
+                                    popup: Popup {
+                                        y: parent.height + 2; width: parent.width; padding: 4
+                                        background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
+                                        contentItem: ListView {
+                                            clip: true; implicitHeight: contentHeight
+                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            ScrollIndicator.vertical: ScrollIndicator {}
+                                        }
+                                    }
+                                }
+
+                                Label { text: "Résolution max"; color: root.textSubtle; font.pixelSize: 13 }
+                                ComboBox {
+                                    implicitHeight: 36; implicitWidth: 140
+                                    model: ["720p", "1080p", "2160p"]
+                                    currentIndex: Math.max(0, model.indexOf(cfg.videoMaxRes))
+                                    onActivated: cfg.videoMaxRes = currentText
+                                    contentItem: Text {
+                                        leftPadding: 12; text: parent.displayText
+                                        font.pixelSize: 13; color: root.textNormal
+                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                    }
+                                    background: Rectangle {
+                                        color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
+                                        border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
+                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
+                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                    }
+                                    delegate: ItemDelegate {
+                                        width: parent.width - 8; height: 32; highlighted: parent.highlightedIndex === index
+                                        contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
+                                                            verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+                                        background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
+                                    }
+                                    popup: Popup {
+                                        y: parent.height + 2; width: parent.width; padding: 4
+                                        background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
+                                        contentItem: ListView {
+                                            clip: true; implicitHeight: contentHeight
+                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            ScrollIndicator.vertical: ScrollIndicator {}
+                                        }
+                                    }
+                                }
+
+                                Label { text: "FPS max"; color: root.textSubtle; font.pixelSize: 13 }
+                                ComboBox {
+                                    implicitHeight: 36; implicitWidth: 140
+                                    model: [30, 60]
+                                    currentIndex: Math.max(0, model.indexOf(cfg.videoMaxFPS))
+                                    onActivated: cfg.videoMaxFPS = parseInt(currentText)
+                                    contentItem: Text {
+                                        leftPadding: 12; text: parent.displayText
+                                        font.pixelSize: 13; color: root.textNormal
+                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                    }
+                                    background: Rectangle {
+                                        color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
+                                        border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
+                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
+                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                    }
+                                    delegate: ItemDelegate {
+                                        width: parent.width - 8; height: 32; highlighted: parent.highlightedIndex === index
+                                        contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
+                                                            verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+                                        background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
+                                    }
+                                    popup: Popup {
+                                        y: parent.height + 2; width: parent.width; padding: 4
+                                        background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
+                                        contentItem: ListView {
+                                            clip: true; implicitHeight: contentHeight
+                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            ScrollIndicator.vertical: ScrollIndicator {}
+                                        }
+                                    }
+                                }
+
+                                Label { text: "Bitrate audio (kbps)"; color: root.textSubtle; font.pixelSize: 13 }
+                                SpinBox {
+                                    from: 32; to: 2000; stepSize: 64
+                                    value: cfg.audioBitrate || 1440
+                                    onValueModified: cfg.audioBitrate = value
+                                    implicitHeight: 36; implicitWidth: 140
+                                    editable: true
+                                    contentItem: TextInput {
+                                        text: parent.textFromValue(parent.value, parent.locale)
+                                        font.pixelSize: 13; color: root.textNormal
+                                        horizontalAlignment: Qt.AlignHCenter; verticalAlignment: Qt.AlignVCenter
+                                        readOnly: !parent.editable; validator: parent.validator
+                                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                                    }
+                                    background: Rectangle {
+                                        color: root.bgAlternate; radius: 6
+                                        border.color: parent.activeFocus ? root.accent : root.borderColor; border.width: 1
+                                    }
+                                    up.indicator: Rectangle {
+                                        x: parent.width - width - 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                    down.indicator: Rectangle {
+                                        x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
+                                        implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
+                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                    }
+                                }
                             }
 
-                            Label { text: "FPS max"; color: "#aaaacc" }
-                            ComboBox {
-                                model: [30, 60]
-                                currentIndex: Math.max(0, model.indexOf(cfg.videoMaxFPS))
-                                onActivated: cfg.videoMaxFPS = parseInt(currentText)
-                            }
-
-                            Label { text: "Bitrate audio (kbps)"; color: "#aaaacc" }
-                            SpinBox {
-                                from: 32; to: 2000
-                                stepSize: 64
-                                value: cfg.audioBitrate || 1440
-                                onValueModified: cfg.audioBitrate = value
-                            }
+                            Item { height: 8 }
                         }
                     }
+
+                    Item { height: 24 }
                 }
             }
         }

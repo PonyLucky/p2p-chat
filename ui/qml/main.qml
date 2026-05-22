@@ -8,11 +8,25 @@ import "components"
 ApplicationWindow {
     id: root
     visible: true
-    width: 900
-    height: 640
-    minimumWidth: 600
-    minimumHeight: 400
+    width: 960
+    height: 660
+    minimumWidth: 640
+    minimumHeight: 440
     title: "p2p-chat"
+
+    // Breeze Dark palette
+    readonly property color bgBase:       "#232629"
+    readonly property color bgNormal:     "#31363b"
+    readonly property color bgAlternate:  "#3d4248"
+    readonly property color bgButton:     "#3d4248"
+    readonly property color textNormal:   "#eff0f1"
+    readonly property color textSubtle:   "#9fa4aa"
+    readonly property color accent:       "#3daee9"
+    readonly property color accentHover:  "#5bc4f5"
+    readonly property color borderColor:  "#54585d"
+    readonly property color successColor: "#27ae60"
+    readonly property color warningColor: "#f67400"
+    readonly property color errorColor:   "#da4453"
 
     property string currentScreen: "home"
     property int activePeerID: -1
@@ -20,7 +34,8 @@ ApplicationWindow {
     property string activeCallID: ""
     property string activeCallType: ""
 
-    // Track context properties — bindings re-evaluate when ctx.SetContextProperty2 is called
+    background: Rectangle { color: root.bgBase }
+
     property string trackedCallID: incomingCallID
     onTrackedCallIDChanged: {
         if (trackedCallID !== "") {
@@ -80,23 +95,17 @@ ApplicationWindow {
                 root.activeCallID = ""
             }
             onScreenshareToggled: function(enabled) {
-                if (enabled) {
-                    bridge.startScreenshare(root.activeCallID)
-                } else {
-                    bridge.stopScreenshare(root.activeCallID)
-                }
+                if (enabled) bridge.startScreenshare(root.activeCallID)
+                else         bridge.stopScreenshare(root.activeCallID)
             }
         }
 
         SettingsScreen {
             id: settingsScreen
-            onBack: {
-                root.currentScreen = "home"
-            }
+            onBack: { root.currentScreen = "home" }
         }
     }
 
-    // Incoming call dialog
     IncomingCallDialog {
         id: incomingCallDialog
         onAccepted: function() {
@@ -109,42 +118,59 @@ ApplicationWindow {
         }
     }
 
-    // Approval dialog
     ApprovalDialog {
         id: approvalDialog
-        onApproved: function(peerID) {
-            bridge.approvePeer(peerID)
-        }
-        onRejected: {
-            bridge.rejectPeer(approvalDialog.peerID)
-        }
+        onApproved: function(peerID) { bridge.approvePeer(peerID) }
+        onRejected: { bridge.rejectPeer(approvalDialog.peerID) }
     }
 
-    // Status bar
     footer: Rectangle {
-        height: 24
-        color: "#1a1a2e"
-        Label {
-            anchors.centerIn: parent
-            text: {
-                var s = typeof daemonStatus !== "undefined" ? daemonStatus : "idle"
-                switch(s) {
-                    case "idle":      return "● En attente"
-                    case "connected": return "● Connecté"
-                    case "in_call":   return "● En appel"
-                    default:          return "● " + s
+        height: 28
+        color: root.bgBase
+
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: root.borderColor
+        }
+
+        RowLayout {
+            anchors {
+                fill: parent
+                leftMargin: 16
+                rightMargin: 16
+            }
+            spacing: 8
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                color: {
+                    var s = typeof daemonStatus !== "undefined" ? daemonStatus : "idle"
+                    switch(s) {
+                        case "connected": return root.successColor
+                        case "in_call":   return root.warningColor
+                        default:          return root.textSubtle
+                    }
                 }
             }
-            color: {
-                var s = typeof daemonStatus !== "undefined" ? daemonStatus : "idle"
-                switch(s) {
-                    case "idle":      return "#888888"
-                    case "connected": return "#4caf50"
-                    case "in_call":   return "#ff9800"
-                    default:          return "#888888"
+
+            Label {
+                text: {
+                    var s = typeof daemonStatus !== "undefined" ? daemonStatus : "idle"
+                    switch(s) {
+                        case "idle":      return "En attente"
+                        case "connected": return "Connecté"
+                        case "in_call":   return "En appel"
+                        default:          return s
+                    }
                 }
+                color: root.textSubtle
+                font.pixelSize: 12
             }
-            font.pixelSize: 12
+
+            Item { Layout.fillWidth: true }
         }
     }
 }
