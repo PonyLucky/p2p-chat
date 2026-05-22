@@ -2,6 +2,8 @@ import QtQuick 6.4
 import QtQuick.Controls 6.4
 import QtQuick.Layouts 6.4
 import QtQuick.Window 6.4
+import "screens"
+import "components"
 
 ApplicationWindow {
     id: root
@@ -18,12 +20,22 @@ ApplicationWindow {
     property string activeCallID: ""
     property string activeCallType: ""
 
-    // Connections to daemon notifications via context properties
-    onIncomingCallIDChanged: {
-        if (incomingCallID !== "") {
-            incomingCallDialog.callID = incomingCallID
+    // Track context properties — bindings re-evaluate when ctx.SetContextProperty2 is called
+    property string trackedCallID: incomingCallID
+    onTrackedCallIDChanged: {
+        if (trackedCallID !== "") {
+            incomingCallDialog.callID = trackedCallID
             incomingCallDialog.callType = incomingCallType
             incomingCallDialog.open()
+        }
+    }
+
+    property string trackedApprovalKey: pendingApprovalKey
+    onTrackedApprovalKeyChanged: {
+        if (trackedApprovalKey !== "") {
+            approvalDialog.peerName = pendingApprovalName
+            approvalDialog.peerKey = trackedApprovalKey
+            approvalDialog.open()
         }
     }
 
@@ -103,20 +115,8 @@ ApplicationWindow {
         onApproved: function(peerID) {
             bridge.approvePeer(peerID)
         }
-        onRejected: function(peerID) {
-            bridge.rejectPeer(peerID)
-        }
-    }
-
-    // Watch for approval requests
-    Connections {
-        target: null
-        function onPendingApprovalKeyChanged() {
-            if (typeof pendingApprovalKey !== "undefined" && pendingApprovalKey !== "") {
-                approvalDialog.peerName = pendingApprovalName
-                approvalDialog.peerKey = pendingApprovalKey
-                approvalDialog.open()
-            }
+        onRejected: {
+            bridge.rejectPeer(approvalDialog.peerID)
         }
     }
 

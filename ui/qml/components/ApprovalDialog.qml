@@ -101,8 +101,7 @@ Dialog {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 onClicked: {
-                    root.rejected(peerID)
-                    root.close()
+                    root.reject()
                 }
             }
 
@@ -123,6 +122,5 @@ Dialog {
     }
 
     signal approved(int peerID)
-    signal rejected(int peerID)
     signal blocked(int peerID)
 }

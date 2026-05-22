@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"syscall"
 
@@ -123,7 +124,7 @@ func main() {
 	}
 
 	// Initialize systray (non-blocking, runs in goroutine)
-	iconData, _ := os.ReadFile("assets/icon.png")
+	iconData, _ := readRelativeToExe("assets/icon.png")
 	tray.Init(iconData, func() {
 		ui.ShowWindow()
 	}, func() {
@@ -151,4 +152,17 @@ func main() {
 		// Block main thread waiting for show signal
 		select {}
 	}
+}
+
+func readRelativeToExe(rel string) ([]byte, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return os.ReadFile(rel)
+	}
+	for _, base := range []string{filepath.Dir(exe), filepath.Join(filepath.Dir(exe), "..")} {
+		if data, err := os.ReadFile(filepath.Join(base, rel)); err == nil {
+			return data, nil
+		}
+	}
+	return os.ReadFile(rel)
 }

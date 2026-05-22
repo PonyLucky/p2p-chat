@@ -95,11 +95,16 @@ func qmlMainFile() string {
 	if err != nil {
 		return "ui/qml/main.qml"
 	}
-	// When installed, QML lives next to the binary in ui/qml/
-	// When running from source, fall back to relative path
-	candidate := filepath.Join(filepath.Dir(exe), "ui", "qml", "main.qml")
-	if _, err := os.Stat(candidate); err == nil {
-		return candidate
+	dir := filepath.Dir(exe)
+	for _, rel := range []string{
+		filepath.Join(dir, "ui", "qml", "main.qml"),         // installed: binary next to ui/
+		filepath.Join(dir, "..", "ui", "qml", "main.qml"),   // dev: binary in bin/
+	} {
+		if abs, err := filepath.Abs(rel); err == nil {
+			if _, err := os.Stat(abs); err == nil {
+				return abs
+			}
+		}
 	}
 	return "ui/qml/main.qml"
 }
@@ -218,14 +223,17 @@ func loadPeers() {
 // ShowWindow brings the main window to front, safe to call from any goroutine.
 func ShowWindow() {
 	if engine == nil {
+		log.Println("ShowWindow: engine not ready")
 		return
 	}
 	mainthread.Start(func() {
 		objs := engine.RootObjects()
-		if len(objs) > 0 {
-			obj := objs[0]
-			qt6.QMetaObject_InvokeMethod4(obj, "show")
-			qt6.QMetaObject_InvokeMethod4(obj, "raise")
+		if len(objs) == 0 {
+			log.Println("ShowWindow: no root objects (QML failed to load?)")
+			return
 		}
+		obj := objs[0]
+		qt6.QMetaObject_InvokeMethod4(obj, "show")
+		qt6.QMetaObject_InvokeMethod4(obj, "raise")
 	})
 }

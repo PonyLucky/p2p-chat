@@ -62,8 +62,7 @@ Dialog {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 onClicked: {
-                    root.accepted()
-                    root.close()
+                    root.accept()
                 }
             }
 
@@ -80,15 +79,11 @@ Dialog {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 onClicked: {
-                    root.rejected()
-                    root.close()
+                    root.reject()
                 }
             }
         }
     }
-
-    signal accepted()
-    signal rejected()
 
     // Auto-ring animation
     SequentialAnimation {
