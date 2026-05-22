@@ -5,7 +5,7 @@ INSTALL_APPS = $(HOME)/.local/share/applications
 .PHONY: build install uninstall clean
 
 build:
-	go build -o bin/$(BINARY) ./cmd/p2p-chat
+	CGO_CXXFLAGS="-Wno-sfinae-incomplete -Wno-cpp" go build -o bin/$(BINARY) ./cmd/p2p-chat
 
 install: build
 	install -Dm755 bin/$(BINARY)           $(INSTALL_BIN)/$(BINARY)

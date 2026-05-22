@@ -17,7 +17,7 @@ type Bridge struct {
 }
 
 func newBridge() *Bridge {
-	return &Bridge{QObject: qt6.NewQObject(nil)}
+	return &Bridge{QObject: qt6.NewQObject2(nil)}
 }
 
 func (b *Bridge) callAsync(method string, params interface{}, callback func(json.RawMessage)) {

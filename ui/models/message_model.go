@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MsgRoleID        = int(qt6.Qt__UserRole) + 1
-	MsgRoleDirection = int(qt6.Qt__UserRole) + 2
-	MsgRoleContent   = int(qt6.Qt__UserRole) + 3
-	MsgRoleSentAt    = int(qt6.Qt__UserRole) + 4
-	MsgRoleDelivered = int(qt6.Qt__UserRole) + 5
+	MsgRoleID        = int(qt6.UserRole) + 1
+	MsgRoleDirection = int(qt6.UserRole) + 2
+	MsgRoleContent   = int(qt6.UserRole) + 3
+	MsgRoleSentAt    = int(qt6.UserRole) + 4
+	MsgRoleDelivered = int(qt6.UserRole) + 5
 )
 
 type MessageData struct {

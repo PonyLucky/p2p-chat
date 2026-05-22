@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	PeerRoleID          = int(qt6.Qt__UserRole) + 1
-	PeerRolePublicKey   = int(qt6.Qt__UserRole) + 2
-	PeerRoleDisplayName = int(qt6.Qt__UserRole) + 3
-	PeerRoleHostname    = int(qt6.Qt__UserRole) + 4
-	PeerRoleStatus      = int(qt6.Qt__UserRole) + 5
-	PeerRoleLastSeen    = int(qt6.Qt__UserRole) + 6
+	PeerRoleID          = int(qt6.UserRole) + 1
+	PeerRolePublicKey   = int(qt6.UserRole) + 2
+	PeerRoleDisplayName = int(qt6.UserRole) + 3
+	PeerRoleHostname    = int(qt6.UserRole) + 4
+	PeerRoleStatus      = int(qt6.UserRole) + 5
+	PeerRoleLastSeen    = int(qt6.UserRole) + 6
 )
 
 type PeerData struct {

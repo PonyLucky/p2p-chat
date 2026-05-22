@@ -26,9 +26,9 @@ var (
 // Run starts the Qt UI on the calling goroutine (must be the main OS thread).
 func Run() {
 	app = qt6.NewQApplication(os.Args)
-	app.SetApplicationName("p2p-chat")
-	app.SetApplicationVersion("1.0")
-	app.SetOrganizationName("p2p-chat")
+	qt6.QCoreApplication_SetApplicationName("p2p-chat")
+	qt6.QCoreApplication_SetApplicationVersion("1.0")
+	qt6.QCoreApplication_SetOrganizationName("p2p-chat")
 
 	engine = miqtqml.NewQQmlApplicationEngine()
 
@@ -87,7 +87,7 @@ func Run() {
 		go loadPeers()
 	}
 
-	app.Exec()
+	qt6.QApplication_Exec()
 }
 
 func qmlMainFile() string {
