@@ -10,33 +10,33 @@ import (
 )
 
 type IdentityConfig struct {
-	DisplayName string `toml:"display_name"`
-	PublicKey   string `toml:"public_key"`
+	DisplayName string `toml:"display_name" json:"display_name"`
+	PublicKey   string `toml:"public_key"   json:"public_key"`
 }
 
 type NetworkConfig struct {
-	Port        int    `toml:"port"`
-	RTPPortBase int    `toml:"rtp_port_base"`
-	MDNSService string `toml:"mdns_service"`
+	Port        int    `toml:"port"         json:"port"`
+	RTPPortBase int    `toml:"rtp_port_base" json:"rtp_port_base"`
+	MDNSService string `toml:"mdns_service" json:"mdns_service"`
 }
 
 type MediaConfig struct {
-	VideoCodec      string `toml:"video_codec"`
-	VideoMaxRes     string `toml:"video_max_res"`
-	VideoMaxFPS     int    `toml:"video_max_fps"`
-	AudioBitrate    int    `toml:"audio_bitrate"`
-	AudioSampleRate int    `toml:"audio_samplerate"`
+	VideoCodec      string `toml:"video_codec"    json:"video_codec"`
+	VideoMaxRes     string `toml:"video_max_res"  json:"video_max_res"`
+	VideoMaxFPS     int    `toml:"video_max_fps"  json:"video_max_fps"`
+	AudioBitrate    int    `toml:"audio_bitrate"  json:"audio_bitrate"`
+	AudioSampleRate int    `toml:"audio_samplerate" json:"audio_samplerate"`
 }
 
 type UIConfig struct {
-	AutostartUI bool `toml:"autostart_ui"`
+	AutostartUI bool `toml:"autostart_ui" json:"autostart_ui"`
 }
 
 type Config struct {
-	Identity IdentityConfig `toml:"identity"`
-	Network  NetworkConfig  `toml:"network"`
-	Media    MediaConfig    `toml:"media"`
-	UI       UIConfig       `toml:"ui"`
+	Identity IdentityConfig `toml:"identity" json:"identity"`
+	Network  NetworkConfig  `toml:"network"  json:"network"`
+	Media    MediaConfig    `toml:"media"    json:"media"`
+	UI       UIConfig       `toml:"ui"       json:"ui"`
 }
 
 var (
