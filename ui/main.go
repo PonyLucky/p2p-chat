@@ -77,13 +77,18 @@ func Run() {
 	}
 	msgModel.Model().SetItemRoleNames(msgRoles)
 
-	// Expose models and bridge via QML root context
+	// Expose models via QML root context
 	ctx := engine.RootContext()
 	ctx.SetContextProperty("peerModel", peerModel.Model().QAbstractItemModel.QObject)
 	ctx.SetContextProperty("messageModel", msgModel.Model().QAbstractItemModel.QObject)
 
 	bridge := newBridge()
-	ctx.SetContextProperty("bridge", bridge.QObject)
+
+	// Command map: QML writes JSON-encoded commands here; OnValueChanged dispatches to Go.
+	cmdMap := miqtqml.NewQQmlPropertyMap()
+	cmdMap.OnValueChanged(func(key string, raw *qt6.QVariant) {
+		dispatchBridgeCmd(bridge, key, raw.ToString())
+	})
 
 	// Initialize string context properties
 	ctx.SetContextProperty2("daemonStatus", qt6.NewQVariant11("idle"))
@@ -116,6 +121,32 @@ func Run() {
 	// Load QML file from disk
 	qmlPath := qmlMainFile()
 	engine.LoadWithFilePath(qmlPath)
+
+	// Expose cmdMap to the JS global scope so the bridge JS object can write to it,
+	// then define a `bridge` JS object whose methods forward calls via cmdMap.
+	// QML components read `bridge` from the JS global scope.
+	cmdJSVal := engine.NewQObject(cmdMap.QObject)
+	engine.GlobalObject().SetProperty("bridgeCmds", cmdJSVal)
+	bridgeVal := engine.Evaluate(`(function() {
+		var _n = 0;
+		function n() { return ++_n; }
+		return {
+			LoadHistory:      function(peerID)          { bridgeCmds.loadHistory      = JSON.stringify({n:n(), peerID:peerID}); },
+			SendMessage:      function(peerID, content)  { bridgeCmds.sendMessage      = JSON.stringify({n:n(), peerID:peerID, content:content}); },
+			StartCall:        function(peerID, callType) { bridgeCmds.startCall        = JSON.stringify({n:n(), peerID:peerID, callType:callType}); },
+			HangUp:           function(callID)           { bridgeCmds.hangUp           = JSON.stringify({n:n(), callID:callID}); },
+			StartScreenshare: function(callID)           { bridgeCmds.startScreenshare = JSON.stringify({n:n(), callID:callID}); },
+			StopScreenshare:  function(callID)           { bridgeCmds.stopScreenshare  = JSON.stringify({n:n(), callID:callID}); },
+			AcceptCall:       function(callID)           { bridgeCmds.acceptCall       = JSON.stringify({n:n(), callID:callID}); },
+			RejectCall:       function(callID)           { bridgeCmds.rejectCall       = JSON.stringify({n:n(), callID:callID}); },
+			ApprovePeer:      function(peerID)           { bridgeCmds.approvePeer      = JSON.stringify({n:n(), peerID:peerID}); },
+			RejectPeer:       function(peerID)           { bridgeCmds.rejectPeer       = JSON.stringify({n:n(), peerID:peerID}); }
+		};
+	})()`)
+	if bridgeVal.IsError() {
+		log.Printf("bridge JS setup error: %v", bridgeVal.ToString())
+	}
+	engine.GlobalObject().SetProperty("bridge", bridgeVal)
 
 	if rpcClient != nil {
 		go loadPeers()
@@ -263,6 +294,85 @@ func loadPeers() {
 	mainthread.Start(func() {
 		peerModel.SetFromJSON(result)
 	})
+}
+
+// dispatchBridgeCmd is called by cmdMap.OnValueChanged to route QML bridge calls to Go.
+func dispatchBridgeCmd(b *Bridge, key, raw string) {
+	data := []byte(raw)
+	switch key {
+	case "loadHistory":
+		var args struct {
+			PeerID int `json:"peerID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.LoadHistory(args.PeerID)
+		}
+	case "sendMessage":
+		var args struct {
+			PeerID  int    `json:"peerID"`
+			Content string `json:"content"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.SendMessage(args.PeerID, args.Content)
+		}
+	case "startCall":
+		var args struct {
+			PeerID   int    `json:"peerID"`
+			CallType string `json:"callType"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.StartCall(args.PeerID, args.CallType)
+		}
+	case "hangUp":
+		var args struct {
+			CallID string `json:"callID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.HangUp(args.CallID)
+		}
+	case "startScreenshare":
+		var args struct {
+			CallID string `json:"callID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.StartScreenshare(args.CallID)
+		}
+	case "stopScreenshare":
+		var args struct {
+			CallID string `json:"callID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.StopScreenshare(args.CallID)
+		}
+	case "acceptCall":
+		var args struct {
+			CallID string `json:"callID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.AcceptCall(args.CallID)
+		}
+	case "rejectCall":
+		var args struct {
+			CallID string `json:"callID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.RejectCall(args.CallID)
+		}
+	case "approvePeer":
+		var args struct {
+			PeerID int `json:"peerID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.ApprovePeer(args.PeerID)
+		}
+	case "rejectPeer":
+		var args struct {
+			PeerID int `json:"peerID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.RejectPeer(args.PeerID)
+		}
+	}
 }
 
 // Quit asks the Qt event loop to exit. Safe to call from any goroutine.

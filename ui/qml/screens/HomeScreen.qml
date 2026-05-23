@@ -407,7 +407,7 @@ Item {
     function sendMessage() {
         var msg = messageInput.text.trim()
         if (msg !== "") {
-            bridge.sendMessage(activePeerID, msg)
+            bridge.SendMessage(activePeerID, msg)
             messageInput.text = ""
         }
     }

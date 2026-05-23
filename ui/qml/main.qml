@@ -101,13 +101,13 @@ ApplicationWindow {
             onPeerSelected: function(peerID, peerName) {
                 root.activePeerID = peerID
                 root.activePeerName = peerName
-                bridge.loadHistory(peerID)
+                bridge.LoadHistory(peerID)
             }
             onCallRequested: function(peerID, peerName) {
                 root.activePeerID = peerID
                 root.activePeerName = peerName
                 root.activeCallType = "audio"
-                bridge.startCall(peerID, "audio")
+                bridge.StartCall(peerID, "audio")
                 root.currentScreen = "call"
             }
             onSettingsRequested: {
@@ -120,13 +120,13 @@ ApplicationWindow {
             peerName: root.activePeerName
             callID: root.activeCallID
             onHangUp: {
-                bridge.hangUp(root.activeCallID)
+                bridge.HangUp(root.activeCallID)
                 root.currentScreen = "home"
                 root.activeCallID = ""
             }
             onScreenshareToggled: function(enabled) {
-                if (enabled) bridge.startScreenshare(root.activeCallID)
-                else         bridge.stopScreenshare(root.activeCallID)
+                if (enabled) bridge.StartScreenshare(root.activeCallID)
+                else         bridge.StopScreenshare(root.activeCallID)
             }
         }
 
@@ -139,19 +139,19 @@ ApplicationWindow {
     IncomingCallDialog {
         id: incomingCallDialog
         onAccepted: function() {
-            bridge.acceptCall(callID)
+            bridge.AcceptCall(callID)
             root.activeCallID = callID
             root.currentScreen = "call"
         }
         onRejected: function() {
-            bridge.rejectCall(callID)
+            bridge.RejectCall(callID)
         }
     }
 
     ApprovalDialog {
         id: approvalDialog
-        onApproved: function(peerID) { bridge.approvePeer(peerID) }
-        onRejected: { bridge.rejectPeer(approvalDialog.peerID) }
+        onApproved: function(peerID) { bridge.ApprovePeer(peerID) }
+        onRejected: { bridge.RejectPeer(approvalDialog.peerID) }
     }
 
     footer: Rectangle {
