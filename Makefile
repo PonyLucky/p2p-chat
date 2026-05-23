@@ -3,9 +3,17 @@ INSTALL_BIN  = $(HOME)/.local/bin
 INSTALL_APPS = $(HOME)/.local/share/applications
 INSTALL_DATA = $(HOME)/.local/share/$(BINARY)
 
-.PHONY: build install uninstall clean
+.PHONY: build install uninstall clean check-deps
 
-build:
+check-deps:
+	@pkg-config --exists Qt6Core 2>/dev/null || { echo "Error: Qt6 not found. Install qt6-base-dev (Debian/Ubuntu) or qt6-base (Arch)."; exit 1; }
+	@pkg-config --atleast-version=6.4 Qt6Core 2>/dev/null || { \
+		echo "Error: Qt6 >= 6.4 required, found $$(pkg-config --modversion Qt6Core)."; \
+		echo "Ubuntu 22.04 ships Qt 6.2 — use Ubuntu 24.04 or a newer distro."; \
+		exit 1; \
+	}
+
+build: check-deps
 	CGO_CXXFLAGS="-Wno-sfinae-incomplete -Wno-cpp" go build -o bin/$(BINARY) ./cmd/p2p-chat
 
 install: build
