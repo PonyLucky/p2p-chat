@@ -71,8 +71,17 @@ func main() {
 				DisplayName: req.DisplayName,
 				Hostname:    req.Hostname,
 			}
-			storage.CreatePeer(peer)
-			rpcServer.Notify("peer.approval_request", map[string]string{
+			if err := storage.CreatePeer(peer); err != nil {
+				// Peer already exists (pending from a previous attempt) — look it up
+				existing, lookupErr := storage.GetPeerByPublicKey(req.PublicKey)
+				if lookupErr != nil || existing == nil {
+					log.Printf("approval request: cannot store peer: %v", err)
+					return
+				}
+				peer = existing
+			}
+			rpcServer.Notify("peer.approval_request", map[string]interface{}{
+				"peer_id":      peer.ID,
 				"public_key":   req.PublicKey,
 				"display_name": req.DisplayName,
 				"hostname":     req.Hostname,
@@ -100,6 +109,16 @@ func main() {
 				"hostname":     entry.Hostname,
 				"addr":         entry.Addr,
 			})
+			// Auto-connect when we have the lexicographically smaller public key
+			// (tie-breaking so only one side initiates per pair).
+			if network.HasActiveSession() || identity.PublicKeyBase58() >= entry.PublicKey {
+				return
+			}
+			go func() {
+				if _, err := network.Connect(entry.Addr); err != nil {
+					log.Printf("auto-connect to %s (%s): %v", entry.DisplayName, entry.Addr, err)
+				}
+			}()
 		},
 		OnLost: func(publicKey string) {
 			rpcServer.Notify("peer.lost", map[string]string{

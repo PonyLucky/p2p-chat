@@ -96,6 +96,7 @@ func Run() {
 	ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("pendingApprovalPeerID", qt6.NewQVariant5(uint(0)))
 	ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
 
 	// Config property map: QML reads/writes cfg.xxx; OnValueChanged saves to daemon
@@ -234,12 +235,14 @@ func dispatchNotification(method string, params json.RawMessage) {
 
 	case "peer.approval_request":
 		var p struct {
+			PeerID      uint   `json:"peer_id"`
 			PublicKey   string `json:"public_key"`
 			DisplayName string `json:"display_name"`
 		}
 		json.Unmarshal(params, &p)
 		ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(p.DisplayName))
 		ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(p.PublicKey))
+		ctx.SetContextProperty2("pendingApprovalPeerID", qt6.NewQVariant5(p.PeerID))
 
 	case "message.received":
 		var p struct {

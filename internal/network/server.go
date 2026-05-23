@@ -106,13 +106,13 @@ func performHandshake(conn net.Conn, remoteAddr string) (*Session, error) {
 	}
 	nonce := hex.EncodeToString(nonceBytes)
 
-	// Send our handshake
+	// Step 1: both sides send their handshake simultaneously (no signature yet —
+	// we haven't seen the remote nonce to sign).
 	ourHandshake := HandshakePayload{
 		PublicKey:   identity.PublicKeyBase58(),
 		DisplayName: cfg.Identity.DisplayName,
 		Nonce:       nonce,
 	}
-
 	msg, err := MakeMessage("handshake", ourHandshake)
 	if err != nil {
 		return nil, err
@@ -121,45 +121,24 @@ func performHandshake(conn net.Conn, remoteAddr string) (*Session, error) {
 		return nil, fmt.Errorf("send handshake: %w", err)
 	}
 
-	// Read their handshake
+	// Step 2: read their handshake
 	reply, err := ReadMessage(conn)
 	if err != nil {
-		return nil, fmt.Errorf("read handshake reply: %w", err)
+		return nil, fmt.Errorf("read handshake: %w", err)
 	}
 	if reply.Type != "handshake" {
 		return nil, fmt.Errorf("expected handshake, got %s", reply.Type)
 	}
-
 	var theirHS HandshakePayload
 	if err := DecodePayload(reply, &theirHS); err != nil {
 		return nil, err
 	}
 
-	// Verify their signature on our nonce
-	nonceRaw, _ := hex.DecodeString(nonce)
-	sigRaw, _ := hex.DecodeString(theirHS.SignedNonce)
-	if !identity.VerifyNonce(theirHS.PublicKey, nonceRaw, sigRaw) {
-		return nil, fmt.Errorf("invalid signature from peer")
-	}
-
-	// Sign their nonce and send back
-	theirNonceRaw, _ := hex.DecodeString(theirHS.Nonce)
-	sig := identity.SignNonce(theirNonceRaw)
-	ack := HandshakePayload{
-		PublicKey:   identity.PublicKeyBase58(),
-		DisplayName: cfg.Identity.DisplayName,
-		Nonce:       theirHS.Nonce,
-		SignedNonce:  hex.EncodeToString(sig),
-	}
-	ackMsg, _ := MakeMessage("handshake_ack", ack)
-	if err := WriteMessage(conn, ackMsg); err != nil {
-		return nil, fmt.Errorf("send handshake ack: %w", err)
-	}
-
-	// Check if peer is known
-	peer, err := storage.GetPeerByPublicKey(theirHS.PublicKey)
-	if err != nil || peer == nil {
-		// Unknown peer: request approval
+	// Step 3: check approval before proceeding with the ack exchange.
+	// Both sides do this; if either side hasn't approved the other the
+	// connection is rejected here and the approval-request notification fires.
+	peer, _ := storage.GetPeerByPublicKey(theirHS.PublicKey)
+	if peer == nil || peer.ApprovedAt.IsZero() {
 		req := IncomingRequest{
 			PublicKey:   theirHS.PublicKey,
 			DisplayName: theirHS.DisplayName,
@@ -169,15 +148,46 @@ func performHandshake(conn net.Conn, remoteAddr string) (*Session, error) {
 		if handlers.OnApprovalRequest != nil {
 			handlers.OnApprovalRequest(req)
 		}
-		// Wait for approval (connection stays open but session is pending)
-		// For now, close connection — approval is async
 		conn.Close()
-		return nil, fmt.Errorf("peer requires approval")
+		return nil, fmt.Errorf("peer not approved")
 	}
-
 	if peer.IsBlocked {
 		conn.Close()
 		return nil, fmt.Errorf("peer is blocked")
+	}
+
+	// Step 4: sign their nonce and send handshake_ack
+	theirNonceRaw, _ := hex.DecodeString(theirHS.Nonce)
+	sig := identity.SignNonce(theirNonceRaw)
+	ack := HandshakePayload{
+		PublicKey:   identity.PublicKeyBase58(),
+		DisplayName: cfg.Identity.DisplayName,
+		SignedNonce:  hex.EncodeToString(sig),
+	}
+	ackMsg, _ := MakeMessage("handshake_ack", ack)
+	if err := WriteMessage(conn, ackMsg); err != nil {
+		return nil, fmt.Errorf("send handshake_ack: %w", err)
+	}
+
+	// Step 5: read their handshake_ack
+	ackReply, err := ReadMessage(conn)
+	if err != nil {
+		return nil, fmt.Errorf("read handshake_ack: %w", err)
+	}
+	if ackReply.Type != "handshake_ack" {
+		return nil, fmt.Errorf("expected handshake_ack, got %s", ackReply.Type)
+	}
+	var theirAck HandshakePayload
+	if err := DecodePayload(ackReply, &theirAck); err != nil {
+		return nil, err
+	}
+
+	// Step 6: verify their signature on our nonce
+	nonceRaw, _ := hex.DecodeString(nonce)
+	sigRaw, _ := hex.DecodeString(theirAck.SignedNonce)
+	if !identity.VerifyNonce(theirHS.PublicKey, nonceRaw, sigRaw) {
+		conn.Close()
+		return nil, fmt.Errorf("invalid signature from peer")
 	}
 
 	peerInfo := PeerInfo{

@@ -55,6 +55,7 @@ ApplicationWindow {
         if (trackedApprovalKey !== "") {
             approvalDialog.peerName = pendingApprovalName
             approvalDialog.peerKey = trackedApprovalKey
+            approvalDialog.peerID = pendingApprovalPeerID
             approvalDialog.open()
         }
     }
