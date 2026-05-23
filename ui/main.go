@@ -39,6 +39,7 @@ var (
 // Run starts the Qt UI on the calling goroutine (must be the main OS thread).
 func Run() {
 	app = qt6.NewQApplication(os.Args)
+	qt6.QGuiApplication_SetQuitOnLastWindowClosed(false)
 	qt6.QCoreApplication_SetApplicationName("p2p-chat")
 	qt6.QCoreApplication_SetApplicationVersion("1.0")
 	qt6.QCoreApplication_SetOrganizationName("p2p-chat")
@@ -130,11 +131,21 @@ func qmlMainFile() string {
 		return "ui/qml/main.qml"
 	}
 	dir := filepath.Dir(exe)
-	for _, rel := range []string{
-		filepath.Join(dir, "ui", "qml", "main.qml"),         // installed: binary next to ui/
-		filepath.Join(dir, "..", "ui", "qml", "main.qml"),   // dev: binary in bin/
-	} {
-		if abs, err := filepath.Abs(rel); err == nil {
+	candidates := []string{
+		filepath.Join(dir, "ui", "qml", "main.qml"),       // installed: binary next to ui/
+		filepath.Join(dir, "..", "ui", "qml", "main.qml"), // dev: binary in bin/
+	}
+	dataHome := os.Getenv("XDG_DATA_HOME")
+	if dataHome == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			dataHome = filepath.Join(home, ".local", "share")
+		}
+	}
+	if dataHome != "" {
+		candidates = append(candidates, filepath.Join(dataHome, "p2p-chat", "ui", "qml", "main.qml"))
+	}
+	for _, p := range candidates {
+		if abs, err := filepath.Abs(p); err == nil {
 			if _, err := os.Stat(abs); err == nil {
 				return abs
 			}
