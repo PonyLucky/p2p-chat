@@ -16,7 +16,7 @@ Item {
 
     Rectangle {
         id: bubble
-        width: Math.min(contentLabel.implicitWidth + 28, parent.width * 0.74)
+        width: Math.max(Math.min(contentLabel.implicitWidth + 28, parent.width * 0.74), metaRow.implicitWidth + 28)
         height: contentLabel.implicitHeight + metaRow.height + 24
         radius: 14
         // Flatten one corner to indicate direction

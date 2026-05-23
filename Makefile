@@ -3,7 +3,9 @@ INSTALL_BIN  = $(HOME)/.local/bin
 INSTALL_APPS = $(HOME)/.local/share/applications
 INSTALL_DATA = $(HOME)/.local/share/$(BINARY)
 
-.PHONY: build install uninstall clean check-deps vendor
+TEST_PEER_DIR ?= /tmp/p2p-test-peer
+
+.PHONY: build install uninstall clean check-deps vendor test
 
 vendor:
 	go mod vendor
@@ -36,3 +38,10 @@ uninstall:
 
 clean:
 	rm -rf bin/
+
+test: build
+	@mkdir -p $(TEST_PEER_DIR)
+	@[ -f $(TEST_PEER_DIR)/config.toml ] || \
+		printf '[identity]\ndisplay_name = "Test Peer"\n\n[network]\nport = 7779\nrtp_port_base = 7780\n' \
+		> $(TEST_PEER_DIR)/config.toml
+	P2P_CHAT_CONFIG_DIR=$(TEST_PEER_DIR) ./bin/p2p-chat

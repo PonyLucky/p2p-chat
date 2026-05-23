@@ -72,11 +72,14 @@ func main() {
 				Hostname:    req.Hostname,
 			}
 			if err := storage.CreatePeer(peer); err != nil {
-				// Peer already exists (pending from a previous attempt) — look it up
+				// Peer already exists — look it up
 				existing, lookupErr := storage.GetPeerByPublicKey(req.PublicKey)
 				if lookupErr != nil || existing == nil {
 					log.Printf("approval request: cannot store peer: %v", err)
 					return
+				}
+				if !existing.ApprovedAt.IsZero() {
+					return // already approved, stale retry
 				}
 				peer = existing
 			}

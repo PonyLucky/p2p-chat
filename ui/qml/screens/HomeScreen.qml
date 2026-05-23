@@ -301,11 +301,12 @@ Item {
                     model: messageModel
                     clip: true
                     visible: activePeerID >= 0
-                    verticalLayoutDirection: ListView.BottomToTop
                     topMargin: 12
                     bottomMargin: 12
                     leftMargin: 8
                     rightMargin: 8
+
+                    onCountChanged: Qt.callLater(positionViewAtEnd)
 
                     delegate: MessageBubble {
                         width: messageList.width - 16

@@ -142,13 +142,17 @@ func handleMessageSend(params json.RawMessage) (interface{}, error) {
 	}
 
 	sess := network.GetActiveSession()
-	if sess == nil || sess.Peer().PeerID != p.PeerID {
+	if sess == nil {
+		return nil, fmt.Errorf("peer not connected")
+	}
+	peerID := sess.Peer().PeerID
+	if p.PeerID != 0 && p.PeerID != peerID {
 		return nil, fmt.Errorf("peer not connected")
 	}
 
 	now := time.Now()
 	msg := &storage.Message{
-		PeerID:    p.PeerID,
+		PeerID:    peerID,
 		Direction: "out",
 		Content:   p.Content,
 		SentAt:    now,

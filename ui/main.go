@@ -241,8 +241,8 @@ func dispatchNotification(method string, params json.RawMessage) {
 		}
 		json.Unmarshal(params, &p)
 		ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(p.DisplayName))
-		ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(p.PublicKey))
 		ctx.SetContextProperty2("pendingApprovalPeerID", qt6.NewQVariant5(p.PeerID))
+		ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(p.PublicKey))
 
 	case "message.received":
 		var p struct {
@@ -282,6 +282,7 @@ func dispatchNotification(method string, params json.RawMessage) {
 		}
 		json.Unmarshal(params, &p)
 		ctx.SetContextProperty2("daemonStatus", qt6.NewQVariant11(p.Status))
+		go loadPeers()
 	}
 }
 

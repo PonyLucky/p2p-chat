@@ -57,6 +57,9 @@ func (pm *PeerModel) AddPeer(p PeerData) {
 	pm.mu.Lock()
 	for i, existing := range pm.peers {
 		if existing.PublicKey == p.PublicKey {
+			if p.ID == 0 {
+				p.ID = existing.ID
+			}
 			pm.peers[i] = p
 			pm.mu.Unlock()
 			pm.rebuild()

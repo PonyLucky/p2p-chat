@@ -55,6 +55,9 @@ var (
 )
 
 func Dir() string {
+	if d := os.Getenv("P2P_CHAT_CONFIG_DIR"); d != "" {
+		return d
+	}
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".config", "p2p-chat")
 }
