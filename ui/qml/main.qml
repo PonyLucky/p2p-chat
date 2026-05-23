@@ -14,6 +14,11 @@ ApplicationWindow {
     minimumHeight: 440
     title: "p2p-chat"
 
+    onClosing: function(close) {
+        close.accepted = false
+        root.hide()
+    }
+
     // Breeze Dark palette
     readonly property color bgBase:       "#232629"
     readonly property color bgNormal:     "#31363b"
@@ -57,6 +62,11 @@ ApplicationWindow {
     Shortcut {
         sequence: "Ctrl+Q"
         onActivated: Qt.quit()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+H"
+        onActivated: root.hide()
     }
 
     Shortcut {
