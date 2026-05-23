@@ -81,6 +81,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
+                contentWidth: availableWidth
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
@@ -121,7 +122,7 @@ Item {
                                 }
 
                                 RowLayout {
-                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
                                     Text   { text: "👤"; font.pixelSize: 16 }
                                     Label  { text: "Identité"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
@@ -210,7 +211,7 @@ Item {
                                 }
 
                                 RowLayout {
-                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
                                     Text   { text: "🌐"; font.pixelSize: 16 }
                                     Label  { text: "Réseau"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
@@ -328,7 +329,7 @@ Item {
                                 }
 
                                 RowLayout {
-                                    anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
+                                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
                                     Text   { text: "🎬"; font.pixelSize: 16 }
                                     Label  { text: "Média"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
