@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net"
 	"sync"
+	"time"
 
 	"github.com/grandcat/zeroconf"
 
@@ -102,75 +102,91 @@ func IsActive() bool {
 	return active
 }
 
+// browse periodically restarts the mDNS resolver so fresh queries go out
+// regularly. The zeroconf library stops probing after finding the first peer
+// (disableProbing), so a single Browse call will miss peers that don't
+// respond in the initial window.
 func browse(ctx context.Context, service string) {
+	seen := make(map[string]bool)
+	var seenMu sync.Mutex
+
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		runBrowseCycle(ctx, service, seen, &seenMu)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+func runBrowseCycle(parentCtx context.Context, service string, seen map[string]bool, seenMu *sync.Mutex) {
 	resolver, err := zeroconf.NewResolver(nil)
 	if err != nil {
 		log.Printf("mDNS resolver error: %v", err)
 		return
 	}
 
+	// Each cycle lasts 45s, then we restart to send a fresh query.
+	browseCtx, cancel := context.WithTimeout(parentCtx, 45*time.Second)
+	defer cancel()
+
 	entries := make(chan *zeroconf.ServiceEntry)
-	seen := make(map[string]bool)
-	var seenMu sync.Mutex
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		for entry := range entries {
-			var pk, name string
-			for _, txt := range entry.Text {
-				if len(txt) > 3 && txt[:3] == "pk=" {
-					pk = txt[3:]
-				}
-				if len(txt) > 5 && txt[:5] == "name=" {
-					name = txt[5:]
-				}
-			}
-
-			if pk == "" || pk == identity.PublicKeyBase58() {
-				continue
-			}
-
-			var addr string
-			if len(entry.AddrIPv4) > 0 {
-				addr = fmt.Sprintf("%s:%d", entry.AddrIPv4[0].String(), entry.Port)
-			} else if len(entry.AddrIPv6) > 0 {
-				addr = fmt.Sprintf("[%s]:%d", entry.AddrIPv6[0].String(), entry.Port)
-			}
-
-			seenMu.Lock()
-			alreadySeen := seen[pk]
-			seen[pk] = true
-			seenMu.Unlock()
-
-			if !alreadySeen && hdlrs.OnDiscovered != nil {
-				hdlrs.OnDiscovered(PeerEntry{
-					PublicKey:   pk,
-					DisplayName: name,
-					Hostname:    entry.HostName,
-					Addr:        addr,
-				})
-			}
+			handleEntry(entry, seen, seenMu)
 		}
 	}()
 
-	// Browse with reconnect on context cancellation
-	if err := resolver.Browse(ctx, service, "local.", entries); err != nil {
-		if ctx.Err() == nil {
+	if err := resolver.Browse(browseCtx, service, "local.", entries); err != nil {
+		if parentCtx.Err() == nil {
 			log.Printf("mDNS browse error: %v", err)
 		}
 	}
+
+	<-done
 }
 
-func localIP() string {
-	addrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return ""
-	}
-	for _, addr := range addrs {
-		if ipnet, ok := addr.(*net.IPNet); ok && !ipnet.IP.IsLoopback() {
-			if ipnet.IP.To4() != nil {
-				return ipnet.IP.String()
-			}
+func handleEntry(entry *zeroconf.ServiceEntry, seen map[string]bool, seenMu *sync.Mutex) {
+	var pk, name string
+	for _, txt := range entry.Text {
+		if len(txt) > 3 && txt[:3] == "pk=" {
+			pk = txt[3:]
+		}
+		if len(txt) > 5 && txt[:5] == "name=" {
+			name = txt[5:]
 		}
 	}
-	return ""
+
+	if pk == "" || pk == identity.PublicKeyBase58() {
+		return
+	}
+
+	var addr string
+	if len(entry.AddrIPv4) > 0 {
+		addr = fmt.Sprintf("%s:%d", entry.AddrIPv4[0].String(), entry.Port)
+	} else if len(entry.AddrIPv6) > 0 {
+		addr = fmt.Sprintf("[%s]:%d", entry.AddrIPv6[0].String(), entry.Port)
+	}
+
+	seenMu.Lock()
+	alreadySeen := seen[pk]
+	seen[pk] = true
+	seenMu.Unlock()
+
+	if !alreadySeen && hdlrs.OnDiscovered != nil {
+		hdlrs.OnDiscovered(PeerEntry{
+			PublicKey:   pk,
+			DisplayName: name,
+			Hostname:    entry.HostName,
+			Addr:        addr,
+		})
+	}
 }
+
