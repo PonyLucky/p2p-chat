@@ -186,8 +186,20 @@ func handleEntry(entry *zeroconf.ServiceEntry) {
 	}
 
 	lastSeenMu.Lock()
+	_, alreadySeen := lastSeen[pk]
 	lastSeen[pk] = time.Now()
 	lastSeenMu.Unlock()
+
+	// New peer just appeared: announce ourselves immediately so they can
+	// discover us without waiting for the next periodicAnnounce tick.
+	if !alreadySeen {
+		mu.Lock()
+		srv := server
+		mu.Unlock()
+		if srv != nil {
+			go srv.Announce()
+		}
+	}
 
 	if hdlrs.OnDiscovered != nil {
 		hdlrs.OnDiscovered(PeerEntry{
