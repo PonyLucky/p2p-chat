@@ -13,6 +13,10 @@ import (
 	"p2p-chat/internal/identity"
 )
 
+// peerExpiry is how long a peer must be absent before OnLost fires.
+// Must be greater than one full browse cycle (~50s).
+const peerExpiry = 120 * time.Second
+
 type PeerEntry struct {
 	PublicKey   string
 	DisplayName string
@@ -31,6 +35,9 @@ var (
 	cancelFn context.CancelFunc
 	active   bool
 	hdlrs    Handlers
+
+	lastSeenMu sync.Mutex
+	lastSeen   = make(map[string]time.Time)
 )
 
 func SetHandlers(h Handlers) {
@@ -72,6 +79,7 @@ func Start() error {
 	active = true
 
 	go browse(ctx, cfg.Network.MDNSService)
+	go watchExpiry(ctx)
 	log.Printf("mDNS discovery started (service: %s)", cfg.Network.MDNSService)
 	return nil
 }
@@ -93,6 +101,11 @@ func Stop() {
 		server = nil
 	}
 	active = false
+
+	lastSeenMu.Lock()
+	lastSeen = make(map[string]time.Time)
+	lastSeenMu.Unlock()
+
 	log.Println("mDNS discovery stopped")
 }
 
@@ -107,14 +120,11 @@ func IsActive() bool {
 // (disableProbing), so a single Browse call will miss peers that don't
 // respond in the initial window.
 func browse(ctx context.Context, service string) {
-	seen := make(map[string]bool)
-	var seenMu sync.Mutex
-
 	for {
 		if ctx.Err() != nil {
 			return
 		}
-		runBrowseCycle(ctx, service, seen, &seenMu)
+		runBrowseCycle(ctx, service)
 		select {
 		case <-ctx.Done():
 			return
@@ -123,14 +133,14 @@ func browse(ctx context.Context, service string) {
 	}
 }
 
-func runBrowseCycle(parentCtx context.Context, service string, seen map[string]bool, seenMu *sync.Mutex) {
+func runBrowseCycle(parentCtx context.Context, service string) {
 	resolver, err := zeroconf.NewResolver(nil)
 	if err != nil {
 		log.Printf("mDNS resolver error: %v", err)
 		return
 	}
 
-	// Each cycle lasts 45s, then we restart to send a fresh query.
+	// Each cycle lasts 45s then restarts to send a fresh query.
 	browseCtx, cancel := context.WithTimeout(parentCtx, 45*time.Second)
 	defer cancel()
 
@@ -140,7 +150,7 @@ func runBrowseCycle(parentCtx context.Context, service string, seen map[string]b
 	go func() {
 		defer close(done)
 		for entry := range entries {
-			handleEntry(entry, seen, seenMu)
+			handleEntry(entry)
 		}
 	}()
 
@@ -153,7 +163,10 @@ func runBrowseCycle(parentCtx context.Context, service string, seen map[string]b
 	<-done
 }
 
-func handleEntry(entry *zeroconf.ServiceEntry, seen map[string]bool, seenMu *sync.Mutex) {
+// handleEntry is called for every discovered peer each browse cycle.
+// OnDiscovered is always fired (upsert semantics) so display name and
+// address changes propagate to the UI.
+func handleEntry(entry *zeroconf.ServiceEntry) {
 	var pk, name string
 	for _, txt := range entry.Text {
 		if len(txt) > 3 && txt[:3] == "pk=" {
@@ -175,12 +188,11 @@ func handleEntry(entry *zeroconf.ServiceEntry, seen map[string]bool, seenMu *syn
 		addr = fmt.Sprintf("[%s]:%d", entry.AddrIPv6[0].String(), entry.Port)
 	}
 
-	seenMu.Lock()
-	alreadySeen := seen[pk]
-	seen[pk] = true
-	seenMu.Unlock()
+	lastSeenMu.Lock()
+	lastSeen[pk] = time.Now()
+	lastSeenMu.Unlock()
 
-	if !alreadySeen && hdlrs.OnDiscovered != nil {
+	if hdlrs.OnDiscovered != nil {
 		hdlrs.OnDiscovered(PeerEntry{
 			PublicKey:   pk,
 			DisplayName: name,
@@ -190,3 +202,32 @@ func handleEntry(entry *zeroconf.ServiceEntry, seen map[string]bool, seenMu *syn
 	}
 }
 
+// watchExpiry calls OnLost for peers that haven't been seen within peerExpiry.
+func watchExpiry(ctx context.Context) {
+	ticker := time.NewTicker(20 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			var expired []string
+			now := time.Now()
+			lastSeenMu.Lock()
+			for pk, t := range lastSeen {
+				if now.Sub(t) > peerExpiry {
+					delete(lastSeen, pk)
+					expired = append(expired, pk)
+				}
+			}
+			lastSeenMu.Unlock()
+
+			if hdlrs.OnLost != nil {
+				for _, pk := range expired {
+					hdlrs.OnLost(pk)
+				}
+			}
+		}
+	}
+}
