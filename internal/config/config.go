@@ -92,9 +92,9 @@ func Load() (*Config, error) {
 			AutostartUI: true,
 		},
 		Discovery: DiscoveryConfig{
-			BrowseWindow:     45,
+			BrowseWindow:     10,
 			BrowsePause:      5,
-			AnnounceInterval: 30,
+			AnnounceInterval: 10,
 			ExpiryCheck:      20,
 			PeerExpiry:       120,
 		},
