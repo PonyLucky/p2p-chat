@@ -73,7 +73,7 @@ func Load() (*Config, error) {
 			MDNSService: "_p2pchat._tcp",
 		},
 		Media: MediaConfig{
-			VideoCodec:      "av1",
+			VideoCodec:      "h264",
 			VideoMaxRes:     "1080p",
 			VideoMaxFPS:     60,
 			AudioBitrate:    1440,

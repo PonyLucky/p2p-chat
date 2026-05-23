@@ -344,14 +344,15 @@ Item {
 
                                 Label { text: "Codec vidéo"; color: root.textSubtle; font.pixelSize: 13 }
                                 ComboBox {
+                                    id: videoCodecCombo
                                     implicitHeight: 36; implicitWidth: 140
-                                    model: ["av1", "h264"]
+                                    model: ["h264", "av1"]
                                     currentIndex: Math.max(0, model.indexOf(cfg.videoCodec))
                                     onActivated: cfg.videoCodec = currentText
                                     contentItem: Text {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
-                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                        verticalAlignment: Text.AlignVCenter
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
@@ -361,8 +362,8 @@ Item {
                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
-                                        width: parent.width - 8; height: 32
-                                        highlighted: parent.highlightedIndex === index
+                                        width: videoCodecCombo.width - 8; height: 32
+                                        highlighted: videoCodecCombo.highlightedIndex === index
                                         contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
                                                             verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
                                         background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
@@ -372,7 +373,7 @@ Item {
                                         background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
                                         contentItem: ListView {
                                             clip: true; implicitHeight: contentHeight
-                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            model: videoCodecCombo.delegateModel
                                             ScrollIndicator.vertical: ScrollIndicator {}
                                         }
                                     }
@@ -380,6 +381,7 @@ Item {
 
                                 Label { text: "Résolution max"; color: root.textSubtle; font.pixelSize: 13 }
                                 ComboBox {
+                                    id: videoMaxResCombo
                                     implicitHeight: 36; implicitWidth: 140
                                     model: ["720p", "1080p", "2160p"]
                                     currentIndex: Math.max(0, model.indexOf(cfg.videoMaxRes))
@@ -387,7 +389,7 @@ Item {
                                     contentItem: Text {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
-                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                        verticalAlignment: Text.AlignVCenter
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
@@ -396,7 +398,7 @@ Item {
                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
-                                        width: parent.width - 8; height: 32; highlighted: parent.highlightedIndex === index
+                                        width: videoMaxResCombo.width - 8; height: 32; highlighted: videoMaxResCombo.highlightedIndex === index
                                         contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
                                                             verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
                                         background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
@@ -406,7 +408,7 @@ Item {
                                         background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
                                         contentItem: ListView {
                                             clip: true; implicitHeight: contentHeight
-                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            model: videoMaxResCombo.delegateModel
                                             ScrollIndicator.vertical: ScrollIndicator {}
                                         }
                                     }
@@ -414,6 +416,7 @@ Item {
 
                                 Label { text: "FPS max"; color: root.textSubtle; font.pixelSize: 13 }
                                 ComboBox {
+                                    id: videoMaxFPSCombo
                                     implicitHeight: 36; implicitWidth: 140
                                     model: [30, 60]
                                     currentIndex: Math.max(0, model.indexOf(cfg.videoMaxFPS))
@@ -421,7 +424,7 @@ Item {
                                     contentItem: Text {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
-                                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                                        verticalAlignment: Text.AlignVCenter
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
@@ -430,7 +433,7 @@ Item {
                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
-                                        width: parent.width - 8; height: 32; highlighted: parent.highlightedIndex === index
+                                        width: videoMaxFPSCombo.width - 8; height: 32; highlighted: videoMaxFPSCombo.highlightedIndex === index
                                         contentItem: Text { text: modelData; font.pixelSize: 13; color: root.textNormal
                                                             verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
                                         background: Rectangle { color: highlighted ? root.accent : "transparent"; radius: 4 }
@@ -440,7 +443,7 @@ Item {
                                         background: Rectangle { color: root.bgBase; radius: 6; border.color: root.borderColor; border.width: 1 }
                                         contentItem: ListView {
                                             clip: true; implicitHeight: contentHeight
-                                            model: parent.visible ? parent.parent.delegateModel : null
+                                            model: videoMaxFPSCombo.delegateModel
                                             ScrollIndicator.vertical: ScrollIndicator {}
                                         }
                                     }
