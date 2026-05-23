@@ -32,11 +32,20 @@ type UIConfig struct {
 	AutostartUI bool `toml:"autostart_ui" json:"autostart_ui"`
 }
 
+type DiscoveryConfig struct {
+	BrowseWindow      int `toml:"browse_window"      json:"browse_window"`       // seconds per browse cycle
+	BrowsePause       int `toml:"browse_pause"       json:"browse_pause"`        // seconds between browse cycles
+	AnnounceInterval  int `toml:"announce_interval"  json:"announce_interval"`   // seconds between re-announcements
+	ExpiryCheck       int `toml:"expiry_check"       json:"expiry_check"`        // seconds between expiry checks
+	PeerExpiry        int `toml:"peer_expiry"        json:"peer_expiry"`         // seconds before a peer is considered lost
+}
+
 type Config struct {
-	Identity IdentityConfig `toml:"identity" json:"identity"`
-	Network  NetworkConfig  `toml:"network"  json:"network"`
-	Media    MediaConfig    `toml:"media"    json:"media"`
-	UI       UIConfig       `toml:"ui"       json:"ui"`
+	Identity  IdentityConfig  `toml:"identity"  json:"identity"`
+	Network   NetworkConfig   `toml:"network"   json:"network"`
+	Media     MediaConfig     `toml:"media"     json:"media"`
+	UI        UIConfig        `toml:"ui"        json:"ui"`
+	Discovery DiscoveryConfig `toml:"discovery" json:"discovery"`
 }
 
 var (
@@ -82,6 +91,13 @@ func Load() (*Config, error) {
 		UI: UIConfig{
 			AutostartUI: true,
 		},
+		Discovery: DiscoveryConfig{
+			BrowseWindow:     45,
+			BrowsePause:      5,
+			AnnounceInterval: 30,
+			ExpiryCheck:      20,
+			PeerExpiry:       120,
+		},
 	}
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
@@ -91,7 +107,8 @@ func Load() (*Config, error) {
 	if _, err := toml.DecodeFile(path, cfg); err != nil {
 		return nil, err
 	}
-	return cfg, nil
+	// Re-save to persist any newly added config fields into an existing file.
+	return cfg, save(cfg)
 }
 
 func Get() *Config {

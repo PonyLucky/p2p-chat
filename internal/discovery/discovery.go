@@ -13,10 +13,6 @@ import (
 	"p2p-chat/internal/identity"
 )
 
-// peerExpiry is how long a peer must be absent before OnLost fires.
-// Must be greater than one full browse cycle (~50s).
-const peerExpiry = 120 * time.Second
-
 type PeerEntry struct {
 	PublicKey   string
 	DisplayName string
@@ -80,6 +76,7 @@ func Start() error {
 
 	go browse(ctx, cfg.Network.MDNSService)
 	go watchExpiry(ctx)
+	go periodicAnnounce(ctx, server)
 	log.Printf("mDNS discovery started (service: %s)", cfg.Network.MDNSService)
 	return nil
 }
@@ -128,7 +125,7 @@ func browse(ctx context.Context, service string) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(5 * time.Second):
+		case <-time.After(time.Duration(config.Get().Discovery.BrowsePause) * time.Second):
 		}
 	}
 }
@@ -140,8 +137,8 @@ func runBrowseCycle(parentCtx context.Context, service string) {
 		return
 	}
 
-	// Each cycle lasts 45s then restarts to send a fresh query.
-	browseCtx, cancel := context.WithTimeout(parentCtx, 45*time.Second)
+	cfg := config.Get()
+	browseCtx, cancel := context.WithTimeout(parentCtx, time.Duration(cfg.Discovery.BrowseWindow)*time.Second)
 	defer cancel()
 
 	entries := make(chan *zeroconf.ServiceEntry)
@@ -202,9 +199,27 @@ func handleEntry(entry *zeroconf.ServiceEntry) {
 	}
 }
 
+// periodicAnnounce re-broadcasts our service record on the multicast group so
+// peers that joined after our initial probe can discover us passively without
+// relying on the active Browse query-response path.
+func periodicAnnounce(ctx context.Context, srv *zeroconf.Server) {
+	ticker := time.NewTicker(time.Duration(config.Get().Discovery.AnnounceInterval) * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			srv.Announce()
+		}
+	}
+}
+
 // watchExpiry calls OnLost for peers that haven't been seen within peerExpiry.
 func watchExpiry(ctx context.Context) {
-	ticker := time.NewTicker(20 * time.Second)
+	cfg := config.Get()
+	ticker := time.NewTicker(time.Duration(cfg.Discovery.ExpiryCheck) * time.Second)
 	defer ticker.Stop()
 
 	for {
@@ -214,9 +229,10 @@ func watchExpiry(ctx context.Context) {
 		case <-ticker.C:
 			var expired []string
 			now := time.Now()
+			expiry := time.Duration(config.Get().Discovery.PeerExpiry) * time.Second
 			lastSeenMu.Lock()
 			for pk, t := range lastSeen {
-				if now.Sub(t) > peerExpiry {
+				if now.Sub(t) > expiry {
 					delete(lastSeen, pk)
 					expired = append(expired, pk)
 				}
