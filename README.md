@@ -61,6 +61,7 @@ sudo apt install golang qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
 ## Build
 
 ```bash
+make vendor   # first time only: vendors dependencies and patches a miqt header
 make build
 ```
 

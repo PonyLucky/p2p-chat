@@ -3,7 +3,11 @@ INSTALL_BIN  = $(HOME)/.local/bin
 INSTALL_APPS = $(HOME)/.local/share/applications
 INSTALL_DATA = $(HOME)/.local/share/$(BINARY)
 
-.PHONY: build install uninstall clean check-deps
+.PHONY: build install uninstall clean check-deps vendor
+
+vendor:
+	go mod vendor
+	sed -i '/#include <QVariantConstPointer>/d' vendor/github.com/mappu/miqt/qt6/gen_qvariant.cpp
 
 check-deps:
 	@pkg-config --exists Qt6Core 2>/dev/null || { echo "Error: Qt6 not found. Install qt6-base-dev (Debian/Ubuntu) or qt6-base (Arch)."; exit 1; }
