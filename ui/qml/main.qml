@@ -54,6 +54,26 @@ ApplicationWindow {
         }
     }
 
+    Shortcut {
+        sequence: "Ctrl+Q"
+        onActivated: Qt.quit()
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: currentScreen !== "home" && currentScreen !== "call"
+        onActivated: currentScreen = "home"
+    }
+
+    Shortcut {
+        sequence: "Ctrl+W"
+        enabled: currentScreen === "home" && activePeerID >= 0
+        onActivated: {
+            root.activePeerID = -1
+            root.activePeerName = ""
+        }
+    }
+
     StackLayout {
         id: stack
         anchors.fill: parent
