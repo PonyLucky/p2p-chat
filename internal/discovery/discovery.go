@@ -112,6 +112,15 @@ func IsActive() bool {
 	return active
 }
 
+// IsDiscovered reports whether a peer with the given public key is currently
+// visible on mDNS (i.e. has been seen recently and not yet expired).
+func IsDiscovered(publicKey string) bool {
+	lastSeenMu.Lock()
+	_, ok := lastSeen[publicKey]
+	lastSeenMu.Unlock()
+	return ok
+}
+
 func Announce() {
 	mu.Lock()
 	srv := server

@@ -78,6 +78,8 @@ func handlePeersList(params json.RawMessage) (interface{}, error) {
 		status := "offline"
 		if sess := network.GetActiveSession(); sess != nil && sess.Peer().PeerID == p.ID {
 			status = "connected"
+		} else if discovery.IsDiscovered(p.PublicKey) {
+			status = "discovered"
 		}
 		result[i] = peerDTO{
 			ID:          p.ID,
