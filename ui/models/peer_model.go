@@ -15,6 +15,7 @@ const (
 	PeerRoleHostname    = int(qt6.UserRole) + 4
 	PeerRoleStatus      = int(qt6.UserRole) + 5
 	PeerRoleLastSeen    = int(qt6.UserRole) + 6
+	PeerRoleApproved    = int(qt6.UserRole) + 7
 )
 
 type PeerData struct {
@@ -24,6 +25,7 @@ type PeerData struct {
 	Hostname    string     `json:"hostname"`
 	Status      string     `json:"status"`
 	LastSeen    *time.Time `json:"last_seen"`
+	Approved    bool       `json:"approved"`
 }
 
 type PeerModel struct {
@@ -102,6 +104,7 @@ func (pm *PeerModel) rebuild() {
 		item.SetData(qt6.NewQVariant11(p.Hostname), PeerRoleHostname)
 		item.SetData(qt6.NewQVariant11(p.Status), PeerRoleStatus)
 		item.SetData(qt6.NewQVariant11(lastSeen), PeerRoleLastSeen)
+		item.SetData(qt6.NewQVariant8(p.Approved), PeerRoleApproved)
 		pm.model.AppendRowWithItem(item)
 	}
 }

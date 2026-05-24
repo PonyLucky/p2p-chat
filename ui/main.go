@@ -70,6 +70,7 @@ func Run() {
 		models.PeerRoleHostname:    []byte("hostname"),
 		models.PeerRoleStatus:      []byte("status"),
 		models.PeerRoleLastSeen:    []byte("lastSeen"),
+		models.PeerRoleApproved:    []byte("approved"),
 	}
 	peerModel.Model().SetItemRoleNames(peerRoles)
 

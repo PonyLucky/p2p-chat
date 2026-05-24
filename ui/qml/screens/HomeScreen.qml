@@ -7,7 +7,8 @@ import "../components"
 Item {
     id: root
 
-    signal peerSelected(int peerID, string peerName)
+    signal peerSelected(int peerID, string peerName, bool approved, string publicKey)
+    signal approvePeerRequested(int peerID, string peerName, string peerKey)
     signal callRequested(int peerID, string peerName, string inputDevice, string outputDevice)
     signal peerRemoved(int peerID)
     signal settingsRequested()
@@ -167,7 +168,7 @@ Item {
                         displayName: model.displayName
                         hostname: model.hostname
                         status: model.status
-                        onSelected: root.peerSelected(peerID, displayName)
+                        onSelected: root.peerSelected(peerID, displayName, model.approved, model.publicKey)
                         onCallClicked: root.callRequested(peerID, displayName, "", "")
                         visible: searchField.text === "" ||
                                  displayName.toLowerCase().includes(searchField.text.toLowerCase())
@@ -282,12 +283,44 @@ Item {
                             ToolTip.delay: 400
                         }
 
-                        // Remove peer button
+                        // Approve button — only shown when peer is not yet approved
+                        Rectangle {
+                            id: approvePeerBtn
+                            width: 34
+                            height: 34
+                            radius: 17
+                            visible: !activePeerApproved
+                            color: approvePeerMouse.containsMouse ? "#219a52" : "#27ae60"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✓"
+                                font.pixelSize: 18
+                                font.bold: true
+                                color: "white"
+                            }
+
+                            MouseArea {
+                                id: approvePeerMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.approvePeerRequested(activePeerID, activePeerName, activePeerPublicKey)
+                            }
+
+                            ToolTip.text: "Approuver ce pair"
+                            ToolTip.visible: approvePeerMouse.containsMouse
+                            ToolTip.delay: 400
+                        }
+
+                        // Remove peer button — only shown when peer is approved
                         Rectangle {
                             id: removePeerBtn
                             width: 34
                             height: 34
                             radius: 17
+                            visible: activePeerApproved
                             color: removePeerMouse.containsMouse ? "#a93226" : root.bgAlternate
                             Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -483,9 +516,12 @@ Item {
 
     function sendMessage() {
         var msg = messageInput.text.trim()
-        if (msg !== "") {
-            bridge.SendMessage(activePeerID, msg)
-            messageInput.text = ""
+        if (msg === "") return
+        if (!activePeerApproved) {
+            root.approvePeerRequested(activePeerID, activePeerName, activePeerPublicKey)
+            return
         }
+        bridge.SendMessage(activePeerID, msg)
+        messageInput.text = ""
     }
 }

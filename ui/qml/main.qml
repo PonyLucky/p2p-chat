@@ -36,6 +36,8 @@ ApplicationWindow {
     property string currentScreen: "home"
     property int activePeerID: -1
     property string activePeerName: ""
+    property bool activePeerApproved: true
+    property string activePeerPublicKey: ""
     property string activeCallID: ""
     property string activeCallType: ""
 
@@ -107,10 +109,18 @@ ApplicationWindow {
 
         HomeScreen {
             id: homeScreen
-            onPeerSelected: function(peerID, peerName) {
+            onPeerSelected: function(peerID, peerName, approved, publicKey) {
                 root.activePeerID = peerID
                 root.activePeerName = peerName
+                root.activePeerApproved = approved
+                root.activePeerPublicKey = publicKey
                 bridge.LoadHistory(peerID)
+            }
+            onApprovePeerRequested: function(peerID, peerName, peerKey) {
+                approvalDialog.peerID = peerID
+                approvalDialog.peerName = peerName
+                approvalDialog.peerKey = peerKey
+                approvalDialog.open()
             }
             onCallRequested: function(peerID, peerName, inputDevice, outputDevice) {
                 root.activePeerID = peerID
@@ -164,7 +174,12 @@ ApplicationWindow {
 
     ApprovalDialog {
         id: approvalDialog
-        onApproved: function(peerID) { bridge.ApprovePeer(peerID) }
+        onApproved: function(peerID) {
+            bridge.ApprovePeer(peerID)
+            if (peerID === root.activePeerID) {
+                root.activePeerApproved = true
+            }
+        }
         onRejected: { bridge.RejectPeer(approvalDialog.peerID) }
         onBlocked:  function(peerID) { bridge.BlockPeer(peerID) }
     }

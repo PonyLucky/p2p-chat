@@ -77,6 +77,7 @@ func handlePeersList(params json.RawMessage) (interface{}, error) {
 		Hostname    string     `json:"hostname"`
 		Status      string     `json:"status"`
 		LastSeen    *time.Time `json:"last_seen"`
+		Approved    bool       `json:"approved"`
 	}
 
 	result := make([]peerDTO, len(peers))
@@ -94,6 +95,7 @@ func handlePeersList(params json.RawMessage) (interface{}, error) {
 			Hostname:    p.Hostname,
 			Status:      status,
 			LastSeen:    p.LastSeenAt,
+			Approved:    !p.ApprovedAt.IsZero(),
 		}
 	}
 	return result, nil
