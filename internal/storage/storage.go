@@ -69,6 +69,12 @@ func CreatePeer(peer *Peer) error {
 	return db.Create(peer).Error
 }
 
+// GetOrCreatePeer atomically finds a peer by public key or creates it.
+// The passed peer's ID is populated on return (either the existing record's or the new one's).
+func GetOrCreatePeer(peer *Peer) error {
+	return db.Where("public_key = ?", peer.PublicKey).FirstOrCreate(peer).Error
+}
+
 func UpdatePeer(peer *Peer) error {
 	return db.Save(peer).Error
 }

@@ -71,17 +71,12 @@ func main() {
 				DisplayName: req.DisplayName,
 				Hostname:    req.Hostname,
 			}
-			if err := storage.CreatePeer(peer); err != nil {
-				// Peer already exists — look it up
-				existing, lookupErr := storage.GetPeerByPublicKey(req.PublicKey)
-				if lookupErr != nil || existing == nil {
-					log.Printf("approval request: cannot store peer: %v", err)
-					return
-				}
-				if !existing.ApprovedAt.IsZero() {
-					return // already approved, stale retry
-				}
-				peer = existing
+			if err := storage.GetOrCreatePeer(peer); err != nil {
+				log.Printf("approval request: cannot store peer: %v", err)
+				return
+			}
+			if !peer.ApprovedAt.IsZero() {
+				return // already approved, stale retry
 			}
 			network.StorePendingRetry(req.PublicKey, req.Addr)
 			rpcServer.Notify("peer.approval_request", map[string]interface{}{
