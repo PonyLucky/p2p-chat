@@ -6,14 +6,17 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	"unsafe"
 
 	"github.com/mappu/miqt/qt6"
 	"github.com/mappu/miqt/qt6/mainthread"
 	miqtqml "github.com/mappu/miqt/qt6/qml"
+	"github.com/mappu/miqt/qt6/multimedia"
 
 	"p2p-chat/internal/config"
 	"p2p-chat/ui/models"
 	uirpc "p2p-chat/ui/rpc"
+	"p2p-chat/ui/video"
 )
 
 // cfgPropToKey maps QML property names on the cfg map to daemon config keys.
@@ -28,12 +31,14 @@ var cfgPropToKey = map[string]string{
 }
 
 var (
-	app       *qt6.QApplication
-	engine    *miqtqml.QQmlApplicationEngine
-	cfgMap    *miqtqml.QQmlPropertyMap
-	rpcClient *uirpc.Client
-	peerModel *models.PeerModel
-	msgModel  *models.MessageModel
+	app          *qt6.QApplication
+	engine       *miqtqml.QQmlApplicationEngine
+	cfgMap       *miqtqml.QQmlPropertyMap
+	rpcClient    *uirpc.Client
+	peerModel    *models.PeerModel
+	msgModel     *models.MessageModel
+	shmVideoSink = video.NewSHMVideoSink()
+	videoQSink   *multimedia.QVideoSink // registered from QML via videoSinkMap
 )
 
 // Run starts the Qt UI on the calling goroutine (must be the main OS thread).
@@ -98,7 +103,29 @@ func Run() {
 	ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalPeerID", qt6.NewQVariant5(uint(0)))
 	ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("screenshareWidth", qt6.NewQVariant5(uint(0)))
+	ctx.SetContextProperty2("screenshareHeight", qt6.NewQVariant5(uint(0)))
+	ctx.SetContextProperty2("screenshareFailed", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("audioDevicesJSON", qt6.NewQVariant11(""))
+
+	// videoSinkMap lets QML register its VideoOutput.videoSink so we can push
+	// screenshare frames directly into the Qt Quick video pipeline.
+	// QML writes: videoSinkMap["sink"] = videoOutput.videoSink
+	videoSinkMap := miqtqml.NewQQmlPropertyMap()
+	videoSinkMap.OnValueChanged(func(key string, value *qt6.QVariant) {
+		if key != "sink" {
+			return
+		}
+		// QVariant holds a QObject* when set from QML with a Qt object value.
+		// Data() returns a pointer to the internally stored QObject*.
+		ptr := *(*unsafe.Pointer)(value.Data())
+		if ptr == nil {
+			return
+		}
+		videoQSink = multimedia.UnsafeNewQVideoSink(ptr)
+		log.Printf("video sink registered from QML (%p)", ptr)
+	})
+	ctx.SetContextProperty("videoSinkMap", videoSinkMap.QObject)
 
 	// Config property map: QML reads/writes cfg.xxx; OnValueChanged saves to daemon
 	cfgMap = miqtqml.NewQQmlPropertyMap()
@@ -263,21 +290,47 @@ func dispatchNotification(method string, params json.RawMessage) {
 			Delivered: true,
 		})
 
+	case "screenshare.stopped":
+		shmVideoSink.StopStreaming()
+		ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
+
 	case "call.incoming":
 		var p struct {
 			CallID string `json:"call_id"`
 			Type   string `json:"type"`
 		}
 		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11("")) // reset on new call
 		ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(p.CallID))
 		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
+
+	case "call.audio_failed":
+		var p struct {
+			Reason string `json:"reason"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(p.Reason))
+
+	case "screenshare.failed":
+		var p struct {
+			Reason string `json:"reason"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("screenshareFailed", qt6.NewQVariant11(p.Reason))
 
 	case "screenshare.stream_ready":
 		var p struct {
 			SHMKey string `json:"shm_key"`
+			Width  uint32 `json:"width"`
+			Height uint32 `json:"height"`
 		}
 		json.Unmarshal(params, &p)
 		ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(p.SHMKey))
+		ctx.SetContextProperty2("screenshareWidth", qt6.NewQVariant5(uint(p.Width)))
+		ctx.SetContextProperty2("screenshareHeight", qt6.NewQVariant5(uint(p.Height)))
+		if videoQSink != nil {
+			shmVideoSink.StartStreaming(p.SHMKey, p.Width, p.Height, videoQSink)
+		}
 
 	case "daemon.status":
 		var p struct {
@@ -355,10 +408,12 @@ func dispatchBridgeCmd(b *Bridge, key, raw string) {
 		}
 	case "acceptCall":
 		var args struct {
-			CallID string `json:"callID"`
+			CallID       string `json:"callID"`
+			InputDevice  string `json:"inputDevice"`
+			OutputDevice string `json:"outputDevice"`
 		}
 		if json.Unmarshal(data, &args) == nil {
-			b.AcceptCall(args.CallID)
+			b.AcceptCall(args.CallID, args.InputDevice, args.OutputDevice)
 		}
 	case "rejectCall":
 		var args struct {

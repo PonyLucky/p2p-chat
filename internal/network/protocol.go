@@ -57,9 +57,11 @@ type CallHangupPayload struct {
 
 // Screenshare start payload
 type ScreenshareStartPayload struct {
-	CallID   string `json:"call_id"`
-	RTPPort  int    `json:"rtp_port"`
-	Codec    string `json:"codec"`
+	CallID  string `json:"call_id"`
+	RTPPort int    `json:"rtp_port"`
+	Codec   string `json:"codec"`
+	Width   uint32 `json:"width"`
+	Height  uint32 `json:"height"`
 }
 
 // Screenshare stop payload

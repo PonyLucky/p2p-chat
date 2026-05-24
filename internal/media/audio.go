@@ -14,25 +14,40 @@ type AudioPipeline struct {
 	mode     string // "send" | "recv"
 }
 
-func NewAudioSender(peerAddr string, rtpPort int) (*AudioPipeline, error) {
+// NewAudioSender captures from inputDevice (empty = PipeWire default) and sends
+// Opus/RTP to peerAddr:rtpPort.
+func NewAudioSender(peerAddr string, rtpPort int, inputDevice string) (*AudioPipeline, error) {
 	cfg := config.Get()
 	bitrate := cfg.Media.AudioBitrate * 1000
 
+	src := "pipewiresrc"
+	if inputDevice != "" {
+		src = fmt.Sprintf(`pipewiresrc target-object="%s"`, inputDevice)
+	}
+
 	pipelineStr := fmt.Sprintf(
-		"pipewiresrc ! audioconvert ! audioresample ! "+
+		"%s ! audioconvert ! audioresample ! "+
 			"opusenc bitrate=%d bandwidth=fullband frame-size=2 ! "+
 			"rtpopuspay ! udpsink host=%s port=%d",
-		bitrate, peerAddr, rtpPort,
+		src, bitrate, peerAddr, rtpPort,
 	)
 
 	return buildAudioPipeline(pipelineStr, "send")
 }
 
-func NewAudioReceiver(rtpPort int) (*AudioPipeline, error) {
+// NewAudioReceiver decodes incoming Opus/RTP on rtpPort and plays to sinkName
+// (empty = PipeWire default). Pass the virtual sink name so OBS/Mixxx can read
+// the call audio from its monitor source.
+func NewAudioReceiver(rtpPort int, sinkName string) (*AudioPipeline, error) {
+	sink := "pipewiresink"
+	if sinkName != "" {
+		sink = fmt.Sprintf(`pipewiresink target-object="%s"`, sinkName)
+	}
+
 	pipelineStr := fmt.Sprintf(
 		"udpsrc port=%d ! rtpopusdepay ! opusdec ! "+
-			"audioconvert ! audioresample ! pipewiresink",
-		rtpPort,
+			"audioconvert ! audioresample ! %s",
+		rtpPort, sink,
 	)
 
 	return buildAudioPipeline(pipelineStr, "recv")

@@ -26,10 +26,7 @@ func DetectCodec() string {
 	return "h264"
 }
 
-func NewVideoReceiver(rtpPort int, shmFrame *shm.SharedFrame, onFrame func()) (*VideoPipeline, error) {
-	cfg := config.Get()
-	codec := cfg.Media.VideoCodec
-
+func NewVideoReceiver(rtpPort int, codec string, shmFrame *shm.SharedFrame, onFrame func()) (*VideoPipeline, error) {
 	var depay, dec string
 	switch codec {
 	case "av1":

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"os/exec"
 	"strings"
 	"sync"
@@ -11,6 +12,7 @@ import (
 
 	"p2p-chat/internal/config"
 	"p2p-chat/internal/discovery"
+	"p2p-chat/internal/media"
 	"p2p-chat/internal/network"
 	"p2p-chat/internal/storage"
 )
@@ -22,23 +24,27 @@ type DaemonStatus struct {
 }
 
 type ActiveCallInfo struct {
-	mu           sync.Mutex
-	CallID       string
-	PeerID       uint
-	CallType     string
-	Active       bool
-	Screenshare  bool
-	InputDevice  string
-	OutputDevice string
+	mu             sync.Mutex
+	CallID         string
+	PeerID         uint
+	CallType       string
+	Active         bool
+	Screenshare    bool
+	InputDevice    string
+	OutputDevice   string
+	PeerAddr       string // IP address of the remote peer (no port)
+	RemoteRTPPort  int    // RTPPortBase advertised by the remote side
 }
 
 var (
-	activeCall  ActiveCallInfo
+	activeCall   ActiveCallInfo
 	pendingPeers sync.Map // publicKey -> storage.Peer (pending approval)
+	notifySrv    *Server  // set by RegisterHandlers; used to push notifications from goroutines
 )
 
 // RegisterHandlers wires all JSON-RPC methods to the server.
 func RegisterHandlers(srv *Server) {
+	notifySrv = srv
 	srv.Register("peers.list", handlePeersList)
 	srv.Register("peers.approve", handlePeersApprove)
 	srv.Register("peers.reject", handlePeersReject)
@@ -318,12 +324,15 @@ func handleCallStart(params json.RawMessage) (interface{}, error) {
 		return nil, err
 	}
 
+	peerIP, _, _ := net.SplitHostPort(sess.Peer().Addr)
+
 	activeCall.mu.Lock()
 	activeCall.CallID = callID
 	activeCall.PeerID = p.PeerID
 	activeCall.CallType = p.Type
 	activeCall.InputDevice = p.InputDevice
 	activeCall.OutputDevice = p.OutputDevice
+	activeCall.PeerAddr = peerIP
 	activeCall.Active = false // becomes true on accept
 	activeCall.mu.Unlock()
 
@@ -333,7 +342,9 @@ func handleCallStart(params json.RawMessage) (interface{}, error) {
 
 func handleCallAccept(params json.RawMessage) (interface{}, error) {
 	var p struct {
-		CallID string `json:"call_id"`
+		CallID       string `json:"call_id"`
+		InputDevice  string `json:"input_device"`
+		OutputDevice string `json:"output_device"`
 	}
 	if err := json.Unmarshal(params, &p); err != nil {
 		return nil, err
@@ -357,10 +368,30 @@ func handleCallAccept(params json.RawMessage) (interface{}, error) {
 
 	activeCall.mu.Lock()
 	activeCall.Active = true
+	peerIP := activeCall.PeerAddr
+	remoteRTPPort := activeCall.RemoteRTPPort
 	activeCall.mu.Unlock()
+
+	// Prefer device explicitly chosen by the callee; fall back to caller's preference.
+	inputDevice := p.InputDevice
+	if inputDevice == "" {
+		activeCall.mu.Lock()
+		inputDevice = activeCall.InputDevice
+		activeCall.mu.Unlock()
+	}
 
 	// Disable mDNS during call
 	discovery.Stop()
+
+	localRTPPort := cfg.Network.RTPPortBase
+	go func() {
+		if err := media.StartAudioCall(peerIP, localRTPPort, remoteRTPPort, inputDevice); err != nil {
+			log.Printf("error starting audio call: %v", err)
+			if notifySrv != nil {
+				notifySrv.Notify("call.audio_failed", map[string]string{"reason": err.Error()})
+			}
+		}
+	}()
 
 	return map[string]bool{"ok": true}, nil
 }
@@ -410,6 +441,10 @@ func handleCallHangup(params json.RawMessage) (interface{}, error) {
 	activeCall.Active = false
 	activeCall.mu.Unlock()
 
+	media.StopAudioCall()
+	media.StopScreenshareSend()
+	media.StopScreenshareRecv()
+
 	// Re-enable mDNS
 	discovery.Start()
 
@@ -423,8 +458,43 @@ func handleScreenshareStart(params json.RawMessage) (interface{}, error) {
 	if err := json.Unmarshal(params, &p); err != nil {
 		return nil, err
 	}
-	// Screenshare start is handled by the daemon's call manager
-	log.Printf("screenshare.start requested for call %s", p.CallID)
+
+	sess := network.GetActiveSession()
+	if sess == nil {
+		return nil, fmt.Errorf("no active session")
+	}
+
+	peerIP, _, _ := net.SplitHostPort(sess.Peer().Addr)
+	cfg := config.Get()
+	videoRTPPort := cfg.Network.RTPPortBase + 2
+	callID := p.CallID
+
+	// Portal interaction blocks until the user picks a source; run async.
+	go func() {
+		if err := media.StartScreenshareSend(peerIP, videoRTPPort); err != nil {
+			log.Printf("screenshare send failed: %v", err)
+			if notifySrv != nil {
+				notifySrv.Notify("screenshare.failed", map[string]string{"reason": err.Error()})
+			}
+			return
+		}
+
+		codec, width, height := media.VideoSendParams()
+
+		// Tell the peer to open a receiver on videoRTPPort.
+		payload := network.ScreenshareStartPayload{
+			CallID:  callID,
+			RTPPort: videoRTPPort,
+			Codec:   codec,
+			Width:   width,
+			Height:  height,
+		}
+		if s := network.GetActiveSession(); s != nil {
+			netMsg, _ := network.MakeMessage("screenshare.start", payload)
+			s.Send(netMsg)
+		}
+	}()
+
 	return map[string]bool{"ok": true}, nil
 }
 
@@ -435,6 +505,8 @@ func handleScreenshareStop(params json.RawMessage) (interface{}, error) {
 	if err := json.Unmarshal(params, &p); err != nil {
 		return nil, err
 	}
+
+	media.StopScreenshareSend()
 
 	sess := network.GetActiveSession()
 	if sess != nil {
@@ -517,10 +589,13 @@ func HandleNetworkMessage(srv *Server, sess *network.Session, msg *network.Messa
 			return
 		}
 		peer := sess.Peer()
+		peerIP, _, _ := net.SplitHostPort(peer.Addr)
 		activeCall.mu.Lock()
 		activeCall.CallID = payload.CallID
 		activeCall.PeerID = peer.PeerID
 		activeCall.CallType = payload.Type
+		activeCall.PeerAddr = peerIP
+		activeCall.RemoteRTPPort = payload.RTPPortBase
 		activeCall.mu.Unlock()
 
 		srv.Notify("call.incoming", map[string]interface{}{
@@ -536,8 +611,22 @@ func HandleNetworkMessage(srv *Server, sess *network.Session, msg *network.Messa
 		}
 		activeCall.mu.Lock()
 		activeCall.Active = true
+		peerIP := activeCall.PeerAddr
+		inputDevice := activeCall.InputDevice
 		activeCall.mu.Unlock()
+
+		cfg := config.Get()
+		localRTPPort := cfg.Network.RTPPortBase
+		remoteRTPPort := payload.RTPPortBase
+
 		discovery.Stop()
+		go func() {
+			if err := media.StartAudioCall(peerIP, localRTPPort, remoteRTPPort, inputDevice); err != nil {
+				log.Printf("error starting audio call: %v", err)
+				srv.Notify("call.audio_failed", map[string]string{"reason": err.Error()})
+			}
+		}()
+
 		srv.Notify("call.accepted", map[string]interface{}{
 			"call_id": payload.CallID,
 		})
@@ -559,17 +648,39 @@ func HandleNetworkMessage(srv *Server, sess *network.Session, msg *network.Messa
 		activeCall.mu.Lock()
 		activeCall.Active = false
 		activeCall.mu.Unlock()
+		media.StopAudioCall()
+		media.StopScreenshareSend()
+		media.StopScreenshareRecv()
 		discovery.Start()
 		srv.Notify("call.ended", map[string]interface{}{
 			"call_id": payload.CallID,
 			"reason":  "remote_hangup",
 		})
 
+	case "screenshare.start":
+		var payload network.ScreenshareStartPayload
+		if err := network.DecodePayload(msg, &payload); err != nil {
+			return
+		}
+		go func() {
+			shmKey, err := media.StartScreenshareRecv(payload.RTPPort, payload.Codec, payload.Width, payload.Height)
+			if err != nil {
+				log.Printf("screenshare recv failed: %v", err)
+				return
+			}
+			srv.Notify("screenshare.stream_ready", map[string]interface{}{
+				"shm_key": shmKey,
+				"width":   payload.Width,
+				"height":  payload.Height,
+			})
+		}()
+
 	case "screenshare.stop":
 		var payload network.ScreenshareStopPayload
 		if err := network.DecodePayload(msg, &payload); err != nil {
 			return
 		}
+		media.StopScreenshareRecv()
 		srv.Notify("screenshare.stopped", map[string]interface{}{
 			"call_id": payload.CallID,
 		})

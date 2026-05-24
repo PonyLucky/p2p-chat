@@ -82,9 +82,14 @@ func (b *Bridge) StartCall(peerID int, callType, inputDevice, outputDevice strin
 	}, nil)
 }
 
-// AcceptCall accepts an incoming call.
-func (b *Bridge) AcceptCall(callID string) {
-	b.callAsync("call.accept", map[string]string{"call_id": callID}, nil)
+// AcceptCall accepts an incoming call. Pass empty strings for inputDevice /
+// outputDevice to use the system default PipeWire source/sink.
+func (b *Bridge) AcceptCall(callID, inputDevice, outputDevice string) {
+	b.callAsync("call.accept", map[string]string{
+		"call_id":       callID,
+		"input_device":  inputDevice,
+		"output_device": outputDevice,
+	}, nil)
 }
 
 // RejectCall rejects an incoming call.

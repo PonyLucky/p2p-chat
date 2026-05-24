@@ -9,9 +9,18 @@ Item {
     property string peerName: ""
     property string callID: ""
     property bool screenshareActive: false
+    property string audioError: ""
+    property string screenshareError: ""
 
     signal hangUp()
     signal screenshareToggled(bool enabled)
+
+    Component.onCompleted: {
+        // Register this VideoOutput's sink with Go so it can push screenshare frames.
+        if (typeof videoSinkMap !== "undefined") {
+            videoSinkMap["sink"] = videoOutput.videoSink
+        }
+    }
 
     readonly property color bgBase:      "#232629"
     readonly property color bgNormal:    "#31363b"
@@ -145,17 +154,19 @@ Item {
                     }
 
                     Label {
-                        text: "Appel audio en cours"
-                        color: root.textNormal
+                        text: root.audioError !== "" ? "Erreur audio" : "Appel audio en cours"
+                        color: root.audioError !== "" ? "#e74c3c" : root.textNormal
                         font.pixelSize: 18
                         font.bold: true
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
                     Label {
-                        text: "Partagez votre écran pour activer la vidéo"
-                        color: root.textSubtle
+                        text: root.audioError !== "" ? root.audioError
+                                                     : "Partagez votre écran pour activer la vidéo"
+                        color: root.audioError !== "" ? "#e74c3c" : root.textSubtle
                         font.pixelSize: 13
+                        wrapMode: Text.WordWrap
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
@@ -274,12 +285,34 @@ Item {
         }
     }
 
-    Connections {
-        target: null
-        function onScreenshareSHMKeyChanged() {
-            if (typeof screenshareSHMKey !== "undefined" && screenshareSHMKey !== "") {
-                root.screenshareActive = true
-            }
+    // Auto-hangup 3 s after an audio failure so the user can read the error.
+    Timer {
+        id: audioFailTimer
+        interval: 3000
+        repeat: false
+        onTriggered: root.hangUp()
+    }
+
+    // Watch context properties set by the daemon notification handler.
+    property string _shmKey: typeof screenshareSHMKey !== "undefined" ? screenshareSHMKey : ""
+    on_ShmKeyChanged: {
+        root.screenshareActive = (_shmKey !== "")
+        if (_shmKey === "") root.screenshareError = ""
+    }
+
+    property string _audioFailedProp: typeof callAudioFailed !== "undefined" ? callAudioFailed : ""
+    on_AudioFailedPropChanged: {
+        if (_audioFailedProp !== "") {
+            root.audioError = _audioFailedProp
+            audioFailTimer.start()
+        }
+    }
+
+    property string _screenshareFailedProp: typeof screenshareFailed !== "undefined" ? screenshareFailed : ""
+    on_ScreenshareFailedPropChanged: {
+        if (_screenshareFailedProp !== "") {
+            root.screenshareError = _screenshareFailedProp
+            root.screenshareActive = false
         }
     }
 }

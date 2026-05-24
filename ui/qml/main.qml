@@ -145,7 +145,7 @@ ApplicationWindow {
     IncomingCallDialog {
         id: incomingCallDialog
         onAccepted: function() {
-            bridge.AcceptCall(callID)
+            bridge.AcceptCall(callID, "", "")
             root.activeCallID = callID
             root.currentScreen = "call"
         }
