@@ -235,6 +235,7 @@ Item {
                         }
 
                         Column {
+                            Layout.fillWidth: true
                             spacing: 2
                             Label {
                                 text: activePeerName

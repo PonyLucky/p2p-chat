@@ -77,7 +77,7 @@ Rectangle {
 
         // Text
         Column {
-            Layout.fillWidth: false
+            Layout.fillWidth: true
             spacing: 3
 
             Label {
