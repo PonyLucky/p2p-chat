@@ -9,6 +9,7 @@ Item {
     property string peerName: ""
     property string callID: ""
     property bool screenshareActive: false
+    property bool micMuted: false
     property string audioError: ""
     property string screenshareError: ""
 
@@ -227,6 +228,48 @@ Item {
                             onClicked: {
                                 root.screenshareActive = !root.screenshareActive
                                 root.screenshareToggled(root.screenshareActive)
+                            }
+                        }
+                    }
+
+                    // Mute toggle
+                    Rectangle {
+                        width: 140
+                        height: 44
+                        radius: 22
+                        color: root.micMuted ? Qt.rgba(231, 76, 60, 0.2)
+                               : (muteHover.containsMouse ? root.bgAlternate : root.bgNormal)
+                        border.color: root.micMuted ? "#e74c3c" : root.borderColor
+                        border.width: 1
+
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            Text {
+                                text: root.micMuted ? "🔇" : "🎙"
+                                font.pixelSize: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: root.micMuted ? "Muet" : "Micro"
+                                color: root.micMuted ? "#e74c3c" : root.textNormal
+                                font.pixelSize: 14
+                                font.bold: root.micMuted
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: muteHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.micMuted = !root.micMuted
+                                bridge.MuteMic(root.micMuted)
                             }
                         }
                     }

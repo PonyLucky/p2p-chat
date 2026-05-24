@@ -83,6 +83,17 @@ func StartAudioCall(peerIP string, localRTPPort, remoteRTPPort int, inputDevice 
 	return nil
 }
 
+// MuteMic pauses or resumes the audio sender pipeline.
+func MuteMic(muted bool) {
+	callMu.Lock()
+	defer callMu.Unlock()
+	if activeCall == nil {
+		return
+	}
+	activeCall.sender.ToggleMuted(muted)
+	log.Printf("mic muted: %v", muted)
+}
+
 // StopAudioCall tears down pipelines and removes the virtual PipeWire sink.
 func StopAudioCall() {
 	callMu.Lock()

@@ -176,7 +176,8 @@ func Run() {
 			RejectPeer:       function(peerID)                             { bridgeCmds.rejectPeer       = JSON.stringify({n:n(), peerID:peerID}); },
 			RemovePeer:       function(peerID)                             { bridgeCmds.removePeer       = JSON.stringify({n:n(), peerID:peerID}); },
 			BlockPeer:        function(peerID)                             { bridgeCmds.blockPeer        = JSON.stringify({n:n(), peerID:peerID}); },
-			GetAudioDevices:  function()                                   { bridgeCmds.getAudioDevices  = JSON.stringify({n:n()}); }
+			GetAudioDevices:  function()                                   { bridgeCmds.getAudioDevices  = JSON.stringify({n:n()}); },
+			MuteMic:          function(muted)                              { bridgeCmds.muteMic          = JSON.stringify({n:n(), muted:muted}); }
 		};
 	})()`)
 	if bridgeVal.IsError() {
@@ -495,6 +496,13 @@ func dispatchBridgeCmd(b *Bridge, key, raw string) {
 		}
 	case "getAudioDevices":
 		b.GetAudioDevices()
+	case "muteMic":
+		var args struct {
+			Muted bool `json:"muted"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.MuteMic(args.Muted)
+		}
 	case "blockPeer":
 		var args struct {
 			PeerID int `json:"peerID"`

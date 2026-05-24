@@ -56,6 +56,7 @@ func RegisterHandlers(srv *Server) {
 	srv.Register("call.accept", handleCallAccept)
 	srv.Register("call.reject", handleCallReject)
 	srv.Register("call.hangup", handleCallHangup)
+	srv.Register("call.mute", handleCallMute)
 	srv.Register("screenshare.start", handleScreenshareStart)
 	srv.Register("screenshare.stop", handleScreenshareStop)
 	srv.Register("config.get", handleConfigGet)
@@ -452,6 +453,17 @@ func handleCallHangup(params json.RawMessage) (interface{}, error) {
 	// Re-enable mDNS
 	discovery.Start()
 
+	return map[string]bool{"ok": true}, nil
+}
+
+func handleCallMute(params json.RawMessage) (interface{}, error) {
+	var p struct {
+		Muted bool `json:"muted"`
+	}
+	if err := json.Unmarshal(params, &p); err != nil {
+		return nil, err
+	}
+	media.MuteMic(p.Muted)
 	return map[string]bool{"ok": true}, nil
 }
 

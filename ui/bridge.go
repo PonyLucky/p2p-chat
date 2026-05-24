@@ -139,6 +139,11 @@ func (b *Bridge) GetAudioDevices() {
 	})
 }
 
+// MuteMic mutes or unmutes the local microphone during an active call.
+func (b *Bridge) MuteMic(muted bool) {
+	b.callAsync("call.mute", map[string]bool{"muted": muted}, nil)
+}
+
 // BlockPeer blocks a peer permanently.
 func (b *Bridge) BlockPeer(peerID int) {
 	b.callAsync("peers.block", map[string]int{"peer_id": peerID}, func(_ json.RawMessage) {

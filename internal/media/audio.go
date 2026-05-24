@@ -80,3 +80,14 @@ func (ap *AudioPipeline) Stop() {
 	ap.pipeline = nil
 	log.Printf("Audio pipeline (%s) stopped", ap.mode)
 }
+
+func (ap *AudioPipeline) ToggleMuted(muted bool) {
+	if ap.pipeline == nil {
+		return
+	}
+	if muted {
+		ap.pipeline.SetState(gst.StatePaused)
+	} else {
+		ap.pipeline.SetState(gst.StatePlaying)
+	}
+}
