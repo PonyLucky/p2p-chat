@@ -106,6 +106,8 @@ func Run() {
 	ctx.SetContextProperty2("screenshareWidth", qt6.NewQVariant5(uint(0)))
 	ctx.SetContextProperty2("screenshareHeight", qt6.NewQVariant5(uint(0)))
 	ctx.SetContextProperty2("screenshareFailed", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("audioDevicesJSON", qt6.NewQVariant11(""))
 
 	// videoSinkMap lets QML register its VideoOutput.videoSink so we can push
@@ -166,11 +168,12 @@ func Run() {
 			HangUp:           function(callID)                             { bridgeCmds.hangUp           = JSON.stringify({n:n(), callID:callID}); },
 			StartScreenshare: function(callID)                             { bridgeCmds.startScreenshare = JSON.stringify({n:n(), callID:callID}); },
 			StopScreenshare:  function(callID)                             { bridgeCmds.stopScreenshare  = JSON.stringify({n:n(), callID:callID}); },
-			AcceptCall:       function(callID)                             { bridgeCmds.acceptCall       = JSON.stringify({n:n(), callID:callID}); },
+			AcceptCall:       function(callID, inDev, outDev)               { bridgeCmds.acceptCall       = JSON.stringify({n:n(), callID:callID, inputDevice:inDev||"", outputDevice:outDev||""}); },
 			RejectCall:       function(callID)                             { bridgeCmds.rejectCall       = JSON.stringify({n:n(), callID:callID}); },
 			ApprovePeer:      function(peerID)                             { bridgeCmds.approvePeer      = JSON.stringify({n:n(), peerID:peerID}); },
 			RejectPeer:       function(peerID)                             { bridgeCmds.rejectPeer       = JSON.stringify({n:n(), peerID:peerID}); },
 			RemovePeer:       function(peerID)                             { bridgeCmds.removePeer       = JSON.stringify({n:n(), peerID:peerID}); },
+			BlockPeer:        function(peerID)                             { bridgeCmds.blockPeer        = JSON.stringify({n:n(), peerID:peerID}); },
 			GetAudioDevices:  function()                                   { bridgeCmds.getAudioDevices  = JSON.stringify({n:n()}); }
 		};
 	})()`)
@@ -294,13 +297,30 @@ func dispatchNotification(method string, params json.RawMessage) {
 		shmVideoSink.StopStreaming()
 		ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
 
+	case "call.accepted":
+		// Peer accepted our outgoing call — audio is starting on the daemon side.
+		// Nothing extra needed in the UI (we're already on CallScreen).
+
+	case "call.rejected":
+		var p struct {
+			CallID string `json:"call_id"`
+		}
+		json.Unmarshal(params, &p)
+		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11("rejected"))
+
+	case "call.ended":
+		shmVideoSink.StopStreaming()
+		ctx.SetContextProperty2("screenshareSHMKey", qt6.NewQVariant11(""))
+		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11("remote_hangup"))
+
 	case "call.incoming":
 		var p struct {
 			CallID string `json:"call_id"`
 			Type   string `json:"type"`
 		}
 		json.Unmarshal(params, &p)
-		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11("")) // reset on new call
+		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(""))    // reset on new call
+		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))    // reset on new call
 		ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(p.CallID))
 		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
 
@@ -383,6 +403,7 @@ func dispatchBridgeCmd(b *Bridge, key, raw string) {
 			OutputDevice string `json:"outputDevice"`
 		}
 		if json.Unmarshal(data, &args) == nil {
+			engine.RootContext().SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))
 			b.StartCall(args.PeerID, args.CallType, args.InputDevice, args.OutputDevice)
 		}
 	case "hangUp":
@@ -445,6 +466,13 @@ func dispatchBridgeCmd(b *Bridge, key, raw string) {
 		}
 	case "getAudioDevices":
 		b.GetAudioDevices()
+	case "blockPeer":
+		var args struct {
+			PeerID int `json:"peerID"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			b.BlockPeer(args.PeerID)
+		}
 	}
 }
 

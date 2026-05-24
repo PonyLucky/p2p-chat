@@ -8,6 +8,30 @@ Dialog {
     property string callID: ""
     property string callType: "audio"
     property string peerName: ""
+    property string selectedInputDevice:  ""
+    property string selectedOutputDevice: ""
+
+    property var _inputList:  [{name: "", label: "Défaut (système)"}]
+    property var _outputList: [{name: "", label: "Défaut (système)"}]
+
+    property string _devicesData: typeof audioDevicesJSON !== "undefined" ? audioDevicesJSON : ""
+    on_DevicesDataChanged: {
+        if (_devicesData !== "") {
+            try {
+                var data = JSON.parse(_devicesData)
+                if (data.inputs  && data.inputs.length  > 0) root._inputList  = data.inputs
+                if (data.outputs && data.outputs.length > 0) root._outputList = data.outputs
+            } catch(e) {}
+        }
+    }
+
+    onOpened: {
+        inCombo.currentIndex  = 0
+        outCombo.currentIndex = 0
+        selectedInputDevice   = ""
+        selectedOutputDevice  = ""
+        bridge.GetAudioDevices()
+    }
 
     title: "Appel entrant"
     modal: true
@@ -91,6 +115,120 @@ Dialog {
             font.pixelSize: 13
             color: root.textSubtle
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        // ── Compact device pickers ────────────────────────────────────────
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Label {
+                    text: "🎙"
+                    font.pixelSize: 13
+                    color: root.textSubtle
+                    Layout.preferredWidth: 20
+                }
+                ComboBox {
+                    id: inCombo
+                    Layout.fillWidth: true
+                    model: root._inputList.map(function(d) { return d.label })
+                    onCurrentIndexChanged: {
+                        var item = root._inputList[currentIndex]
+                        root.selectedInputDevice = item ? item.name : ""
+                    }
+                    contentItem: Text {
+                        leftPadding: 8
+                        rightPadding: inCombo.indicator.width + 6
+                        text: inCombo.displayText
+                        color: root.textNormal
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        color: inCombo.pressed ? root.bgBase : root.bgAlternate
+                        radius: 5
+                        border.color: inCombo.activeFocus ? root.accent : root.borderColor
+                        border.width: 1
+                    }
+                    indicator: Text {
+                        x: inCombo.width - width - 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "▾"; color: root.textSubtle; font.pixelSize: 11
+                    }
+                    popup: Popup {
+                        y: inCombo.height; width: inCombo.width; padding: 1
+                        background: Rectangle { color: root.bgAlternate; radius: 5; border.color: root.borderColor; border.width: 1 }
+                        contentItem: ListView {
+                            clip: true; implicitHeight: Math.min(contentHeight, 160)
+                            model: inCombo.delegateModel
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        }
+                    }
+                    delegate: ItemDelegate {
+                        width: inCombo.width; highlighted: inCombo.highlightedIndex === index
+                        contentItem: Text { leftPadding: 8; text: modelData; color: root.textNormal; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { color: highlighted ? root.bgBase : "transparent" }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Label {
+                    text: "🔊"
+                    font.pixelSize: 13
+                    color: root.textSubtle
+                    Layout.preferredWidth: 20
+                }
+                ComboBox {
+                    id: outCombo
+                    Layout.fillWidth: true
+                    model: root._outputList.map(function(d) { return d.label })
+                    onCurrentIndexChanged: {
+                        var item = root._outputList[currentIndex]
+                        root.selectedOutputDevice = item ? item.name : ""
+                    }
+                    contentItem: Text {
+                        leftPadding: 8
+                        rightPadding: outCombo.indicator.width + 6
+                        text: outCombo.displayText
+                        color: root.textNormal
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        color: outCombo.pressed ? root.bgBase : root.bgAlternate
+                        radius: 5
+                        border.color: outCombo.activeFocus ? root.accent : root.borderColor
+                        border.width: 1
+                    }
+                    indicator: Text {
+                        x: outCombo.width - width - 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "▾"; color: root.textSubtle; font.pixelSize: 11
+                    }
+                    popup: Popup {
+                        y: outCombo.height; width: outCombo.width; padding: 1
+                        background: Rectangle { color: root.bgAlternate; radius: 5; border.color: root.borderColor; border.width: 1 }
+                        contentItem: ListView {
+                            clip: true; implicitHeight: Math.min(contentHeight, 160)
+                            model: outCombo.delegateModel
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        }
+                    }
+                    delegate: ItemDelegate {
+                        width: outCombo.width; highlighted: outCombo.highlightedIndex === index
+                        contentItem: Text { leftPadding: 8; text: modelData; color: root.textNormal; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { color: highlighted ? root.bgBase : "transparent" }
+                    }
+                }
+            }
         }
 
         RowLayout {

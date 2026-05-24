@@ -50,6 +50,14 @@ ApplicationWindow {
         }
     }
 
+    property string trackedCallEndedReason: typeof callEndedReason !== "undefined" ? callEndedReason : ""
+    onTrackedCallEndedReasonChanged: {
+        if (trackedCallEndedReason !== "" && root.currentScreen === "call") {
+            root.currentScreen = "home"
+            root.activeCallID = ""
+        }
+    }
+
     property string trackedApprovalKey: pendingApprovalKey
     onTrackedApprovalKeyChanged: {
         if (trackedApprovalKey !== "") {
@@ -145,7 +153,7 @@ ApplicationWindow {
     IncomingCallDialog {
         id: incomingCallDialog
         onAccepted: function() {
-            bridge.AcceptCall(callID, "", "")
+            bridge.AcceptCall(callID, incomingCallDialog.selectedInputDevice, incomingCallDialog.selectedOutputDevice)
             root.activeCallID = callID
             root.currentScreen = "call"
         }
@@ -158,6 +166,7 @@ ApplicationWindow {
         id: approvalDialog
         onApproved: function(peerID) { bridge.ApprovePeer(peerID) }
         onRejected: { bridge.RejectPeer(approvalDialog.peerID) }
+        onBlocked:  function(peerID) { bridge.BlockPeer(peerID) }
     }
 
     footer: Rectangle {
