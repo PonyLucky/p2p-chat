@@ -20,7 +20,7 @@ check-deps:
 	}
 
 build: check-deps
-	CGO_CXXFLAGS="-Wno-sfinae-incomplete -Wno-cpp" go build -o bin/$(BINARY) ./cmd/p2p-chat
+	CC="ccache gcc" CXX="ccache g++" CGO_CXXFLAGS="-Wno-sfinae-incomplete -Wno-cpp" go build -o bin/$(BINARY) ./cmd/p2p-chat
 
 install: build
 	install -Dm755 bin/$(BINARY)           $(INSTALL_BIN)/$(BINARY)

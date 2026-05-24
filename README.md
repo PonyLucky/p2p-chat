@@ -22,6 +22,7 @@ Peer-to-peer LAN chat application with audio calls and screen sharing. No server
 | GStreamer | 1.x (with `gst-plugins-good`, `gst-plugins-bad`, `gst-libav`) |
 | PipeWire | for audio source/sink and screen capture |
 | VA-API | for hardware AV1/H.264 encode/decode (optional — H.264 software fallback) |
+| ccache | recommended — caches Qt6 binding compilation, faster incremental builds |
 
 ### Arch Linux / CachyOS
 
@@ -29,7 +30,7 @@ Peer-to-peer LAN chat application with audio calls and screen sharing. No server
 sudo pacman -S go qt6-base qt6-declarative qt6-multimedia \
                gstreamer gst-plugins-good gst-plugins-bad gst-libav \
                pipewire pipewire-pulse xdg-desktop-portal \
-               libayatana-appindicator libdbus
+               libayatana-appindicator libdbus ccache
 ```
 
 ### Fedora / RHEL / CentOS Stream
@@ -39,7 +40,7 @@ sudo dnf install golang qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedi
                  gstreamer1-devel gstreamer1-plugins-base-devel \
                  gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-libav \
                  pipewire-devel xdg-desktop-portal \
-                 libayatana-appindicator-gtk3-devel dbus-devel gcc-c++
+                 libayatana-appindicator-gtk3-devel dbus-devel gcc-c++ ccache
 ```
 
 > **Note:** Fedora ships GStreamer VA-API support in `gstreamer1-plugins-bad-free`. For full AV1 hardware encoding you may also need the RPM Fusion `gstreamer1-vaapi` package:
@@ -55,7 +56,7 @@ sudo apt install golang qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
                  libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
                  gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
                  libpipewire-0.3-dev xdg-desktop-portal \
-                 libayatana-appindicator3-dev libdbus-1-dev
+                 libayatana-appindicator3-dev libdbus-1-dev ccache
 ```
 
 ## Build
