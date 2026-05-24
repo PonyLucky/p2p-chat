@@ -112,6 +112,15 @@ func IsActive() bool {
 	return active
 }
 
+func Announce() {
+	mu.Lock()
+	srv := server
+	mu.Unlock()
+	if srv != nil {
+		go srv.Announce()
+	}
+}
+
 // browse periodically restarts the mDNS resolver so fresh queries go out
 // regularly. The zeroconf library stops probing after finding the first peer
 // (disableProbing), so a single Browse call will miss peers that don't

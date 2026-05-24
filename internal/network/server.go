@@ -6,12 +6,29 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"sync"
 	"time"
 
 	"p2p-chat/internal/config"
 	"p2p-chat/internal/identity"
 	"p2p-chat/internal/storage"
 )
+
+var pendingRetry sync.Map // publicKey -> addr string
+
+func StorePendingRetry(publicKey, addr string) {
+	pendingRetry.Store(publicKey, addr)
+}
+
+func ConnectIfPending(publicKey string) {
+	if v, ok := pendingRetry.LoadAndDelete(publicKey); ok {
+		go func() {
+			if _, err := Connect(v.(string)); err != nil {
+				log.Printf("pending retry to %s: %v", v, err)
+			}
+		}()
+	}
+}
 
 type IncomingRequest struct {
 	PublicKey   string

@@ -83,6 +83,7 @@ func main() {
 				}
 				peer = existing
 			}
+			network.StorePendingRetry(req.PublicKey, req.Addr)
 			rpcServer.Notify("peer.approval_request", map[string]interface{}{
 				"peer_id":      peer.ID,
 				"public_key":   req.PublicKey,

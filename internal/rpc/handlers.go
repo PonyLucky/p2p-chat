@@ -95,6 +95,10 @@ func handlePeersApprove(params json.RawMessage) (interface{}, error) {
 	if err := storage.ApprovePeer(p.PeerID); err != nil {
 		return nil, err
 	}
+	if peer, err := storage.GetPeerByID(p.PeerID); err == nil && peer != nil {
+		network.ConnectIfPending(peer.PublicKey)
+	}
+	discovery.Announce()
 	return map[string]bool{"ok": true}, nil
 }
 
