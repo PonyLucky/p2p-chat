@@ -104,12 +104,17 @@ ApplicationWindow {
                 root.activePeerName = peerName
                 bridge.LoadHistory(peerID)
             }
-            onCallRequested: function(peerID, peerName) {
+            onCallRequested: function(peerID, peerName, inputDevice, outputDevice) {
                 root.activePeerID = peerID
                 root.activePeerName = peerName
                 root.activeCallType = "audio"
-                bridge.StartCall(peerID, "audio")
+                bridge.StartCall(peerID, "audio", inputDevice, outputDevice)
                 root.currentScreen = "call"
+            }
+            onPeerRemoved: function(peerID) {
+                bridge.RemovePeer(peerID)
+                root.activePeerID = -1
+                root.activePeerName = ""
             }
             onSettingsRequested: {
                 root.currentScreen = "settings"

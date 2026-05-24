@@ -8,7 +8,8 @@ Item {
     id: root
 
     signal peerSelected(int peerID, string peerName)
-    signal callRequested(int peerID, string peerName)
+    signal callRequested(int peerID, string peerName, string inputDevice, string outputDevice)
+    signal peerRemoved(int peerID)
     signal settingsRequested()
 
     // Inherit palette from root window
@@ -167,7 +168,7 @@ Item {
                         hostname: model.hostname
                         status: model.status
                         onSelected: root.peerSelected(peerID, displayName)
-                        onCallClicked: root.callRequested(peerID, displayName)
+                        onCallClicked: root.callRequested(peerID, displayName, "", "")
                         visible: searchField.text === "" ||
                                  displayName.toLowerCase().includes(searchField.text.toLowerCase())
                     }
@@ -248,6 +249,66 @@ Item {
                                 font.pixelSize: 11
                                 color: "#27ae60"
                             }
+                        }
+
+                        // Call button — only when peer is connected
+                        Rectangle {
+                            id: callHeaderBtn
+                            width: 34
+                            height: 34
+                            radius: 17
+                            visible: daemonStatus === "connected"
+                            color: callHeaderMouse.containsMouse ? "#219a52" : root.bgAlternate
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "📞"
+                                font.pixelSize: 15
+                            }
+
+                            MouseArea {
+                                id: callHeaderMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: audioDeviceDialog.open()
+                            }
+
+                            ToolTip.text: "Appeler"
+                            ToolTip.visible: callHeaderMouse.containsMouse
+                            ToolTip.delay: 400
+                        }
+
+                        // Remove peer button
+                        Rectangle {
+                            id: removePeerBtn
+                            width: 34
+                            height: 34
+                            radius: 17
+                            color: removePeerMouse.containsMouse ? "#a93226" : root.bgAlternate
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "🗑"
+                                font.pixelSize: 15
+                            }
+
+                            MouseArea {
+                                id: removePeerMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    confirmRemoveDialog.peerName = activePeerName
+                                    confirmRemoveDialog.open()
+                                }
+                            }
+
+                            ToolTip.text: "Supprimer le pair"
+                            ToolTip.visible: removePeerMouse.containsMouse
+                            ToolTip.delay: 400
                         }
                     }
                 }
@@ -404,6 +465,18 @@ Item {
                 }
             }
         }
+    }
+
+    AudioDeviceDialog {
+        id: audioDeviceDialog
+        onCallConfirmed: function(inputDevice, outputDevice) {
+            root.callRequested(activePeerID, activePeerName, inputDevice, outputDevice)
+        }
+    }
+
+    ConfirmRemoveDialog {
+        id: confirmRemoveDialog
+        onConfirmed: root.peerRemoved(activePeerID)
     }
 
     function sendMessage() {

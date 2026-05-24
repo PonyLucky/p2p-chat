@@ -133,6 +133,16 @@ func EndCallSession(id uint, endedAt time.Time, terminatedBy string) error {
 	}).Error
 }
 
+func DeletePeer(id uint) error {
+	if err := db.Where("peer_id = ?", id).Delete(&Message{}).Error; err != nil {
+		return err
+	}
+	if err := db.Where("peer_id = ?", id).Delete(&CallSession{}).Error; err != nil {
+		return err
+	}
+	return db.Delete(&Peer{}, id).Error
+}
+
 func UpdatePeerLastSeen(peerID uint) error {
 	now := time.Now()
 	return db.Model(&Peer{}).Where("id = ?", peerID).Update("last_seen_at", &now).Error

@@ -72,11 +72,13 @@ func (b *Bridge) LoadHistory(peerID int) {
 	})
 }
 
-// StartCall initiates an outgoing call.
-func (b *Bridge) StartCall(peerID int, callType string) {
+// StartCall initiates an outgoing call with optional device preferences.
+func (b *Bridge) StartCall(peerID int, callType, inputDevice, outputDevice string) {
 	b.callAsync("call.start", map[string]interface{}{
-		"peer_id": peerID,
-		"type":    callType,
+		"peer_id":       peerID,
+		"type":          callType,
+		"input_device":  inputDevice,
+		"output_device": outputDevice,
 	}, nil)
 }
 
@@ -115,6 +117,21 @@ func (b *Bridge) ApprovePeer(peerID int) {
 // RejectPeer rejects an incoming connection request.
 func (b *Bridge) RejectPeer(peerID int) {
 	b.callAsync("peers.reject", map[string]int{"peer_id": peerID}, nil)
+}
+
+// RemovePeer permanently deletes a peer and all associated data.
+func (b *Bridge) RemovePeer(peerID int) {
+	b.callAsync("peers.remove", map[string]int{"peer_id": peerID}, func(_ json.RawMessage) {
+		go loadPeers()
+	})
+}
+
+// GetAudioDevices fetches available audio input/output devices and updates the
+// audioDevicesJSON context property with a JSON object {inputs:[...], outputs:[...]}.
+func (b *Bridge) GetAudioDevices() {
+	b.callAsync("media.list_devices", nil, func(raw json.RawMessage) {
+		engine.RootContext().SetContextProperty2("audioDevicesJSON", qt6.NewQVariant11(string(raw)))
+	})
 }
 
 // BlockPeer blocks a peer permanently.

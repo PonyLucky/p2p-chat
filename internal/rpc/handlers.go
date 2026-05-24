@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os/exec"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,12 +22,14 @@ type DaemonStatus struct {
 }
 
 type ActiveCallInfo struct {
-	mu          sync.Mutex
-	CallID      string
-	PeerID      uint
-	CallType    string
-	Active      bool
-	Screenshare bool
+	mu           sync.Mutex
+	CallID       string
+	PeerID       uint
+	CallType     string
+	Active       bool
+	Screenshare  bool
+	InputDevice  string
+	OutputDevice string
 }
 
 var (
@@ -39,6 +43,7 @@ func RegisterHandlers(srv *Server) {
 	srv.Register("peers.approve", handlePeersApprove)
 	srv.Register("peers.reject", handlePeersReject)
 	srv.Register("peers.block", handlePeersBlock)
+	srv.Register("peers.remove", handlePeersRemove)
 	srv.Register("message.send", handleMessageSend)
 	srv.Register("message.history", handleMessageHistory)
 	srv.Register("call.start", handleCallStart)
@@ -50,6 +55,7 @@ func RegisterHandlers(srv *Server) {
 	srv.Register("config.get", handleConfigGet)
 	srv.Register("config.set", handleConfigSet)
 	srv.Register("daemon.status", handleDaemonStatus)
+	srv.Register("media.list_devices", handleMediaListDevices)
 }
 
 func handlePeersList(params json.RawMessage) (interface{}, error) {
@@ -134,6 +140,64 @@ func handlePeersBlock(params json.RawMessage) (interface{}, error) {
 		}
 	}
 	return map[string]bool{"ok": true}, nil
+}
+
+func handlePeersRemove(params json.RawMessage) (interface{}, error) {
+	var p struct {
+		PeerID uint `json:"peer_id"`
+	}
+	if err := json.Unmarshal(params, &p); err != nil {
+		return nil, err
+	}
+	sess := network.GetActiveSession()
+	if sess != nil {
+		peer, _ := storage.GetPeerByID(p.PeerID)
+		if peer != nil && sess.Peer().PublicKey == peer.PublicKey {
+			sess.Close()
+		}
+	}
+	if err := storage.DeletePeer(p.PeerID); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
+type audioDevice struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
+}
+
+func handleMediaListDevices(_ json.RawMessage) (interface{}, error) {
+	return map[string]interface{}{
+		"inputs":  listPactlDevices("sources"),
+		"outputs": listPactlDevices("sinks"),
+	}, nil
+}
+
+func listPactlDevices(kind string) []audioDevice {
+	devices := []audioDevice{{Name: "", Label: "Défaut (système)"}}
+	out, err := exec.Command("pactl", "list", kind).Output()
+	if err != nil {
+		return devices
+	}
+	var name, desc string
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(line, "Name: "):
+			name = strings.TrimPrefix(line, "Name: ")
+			desc = ""
+		case strings.HasPrefix(line, "Description: ") && name != "":
+			desc = strings.TrimPrefix(line, "Description: ")
+			label := desc
+			if label == "" {
+				label = name
+			}
+			devices = append(devices, audioDevice{Name: name, Label: label})
+			name = ""
+		}
+	}
+	return devices
 }
 
 func handleMessageSend(params json.RawMessage) (interface{}, error) {
@@ -224,8 +288,10 @@ func handleMessageHistory(params json.RawMessage) (interface{}, error) {
 
 func handleCallStart(params json.RawMessage) (interface{}, error) {
 	var p struct {
-		PeerID uint   `json:"peer_id"`
-		Type   string `json:"type"`
+		PeerID       uint   `json:"peer_id"`
+		Type         string `json:"type"`
+		InputDevice  string `json:"input_device"`
+		OutputDevice string `json:"output_device"`
 	}
 	if err := json.Unmarshal(params, &p); err != nil {
 		return nil, err
@@ -254,6 +320,8 @@ func handleCallStart(params json.RawMessage) (interface{}, error) {
 	activeCall.CallID = callID
 	activeCall.PeerID = p.PeerID
 	activeCall.CallType = p.Type
+	activeCall.InputDevice = p.InputDevice
+	activeCall.OutputDevice = p.OutputDevice
 	activeCall.Active = false // becomes true on accept
 	activeCall.mu.Unlock()
 
