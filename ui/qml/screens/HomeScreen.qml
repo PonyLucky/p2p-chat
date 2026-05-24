@@ -7,7 +7,7 @@ import "../components"
 Item {
     id: root
 
-    signal peerSelected(int peerID, string peerName, bool approved, string publicKey)
+    signal peerSelected(int peerID, string peerName, bool approved, string publicKey, bool awaitingTheirApproval)
     signal approvePeerRequested(int peerID, string peerName, string peerKey)
     signal callRequested(int peerID, string peerName, string inputDevice, string outputDevice)
     signal peerRemoved(int peerID)
@@ -168,7 +168,7 @@ Item {
                         displayName: model.displayName
                         hostname: model.hostname
                         status: model.status
-                        onSelected: root.peerSelected(peerID, displayName, model.approved, model.publicKey)
+                        onSelected: root.peerSelected(peerID, displayName, model.approved, model.publicKey, model.awaitingTheirApproval)
                         onCallClicked: root.callRequested(peerID, displayName, "", "")
                         visible: searchField.text === "" ||
                                  displayName.toLowerCase().includes(searchField.text.toLowerCase())
@@ -251,6 +251,14 @@ Item {
                                 font.pixelSize: 11
                                 color: daemonStatus === "connected" ? "#27ae60" :
                                        daemonStatus === "in_call"   ? "#f67400" : root.textSubtle
+                            }
+                            Label {
+                                visible: activePeerAwaitingTheirApproval &&
+                                         daemonStatus !== "connected" &&
+                                         daemonStatus !== "in_call"
+                                text: "En attente de leur approbation"
+                                font.pixelSize: 10
+                                color: "#f67400"
                             }
                         }
 

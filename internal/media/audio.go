@@ -19,6 +19,9 @@ type AudioPipeline struct {
 func NewAudioSender(peerAddr string, rtpPort int, inputDevice string) (*AudioPipeline, error) {
 	cfg := config.Get()
 	bitrate := cfg.Media.AudioBitrate * 1000
+	if bitrate > 510000 {
+		bitrate = 510000 // GStreamer opusenc bitrate property cap
+	}
 
 	src := "pipewiresrc"
 	if inputDevice != "" {

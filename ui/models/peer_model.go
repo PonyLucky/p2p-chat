@@ -9,23 +9,25 @@ import (
 )
 
 const (
-	PeerRoleID          = int(qt6.UserRole) + 1
-	PeerRolePublicKey   = int(qt6.UserRole) + 2
-	PeerRoleDisplayName = int(qt6.UserRole) + 3
-	PeerRoleHostname    = int(qt6.UserRole) + 4
-	PeerRoleStatus      = int(qt6.UserRole) + 5
-	PeerRoleLastSeen    = int(qt6.UserRole) + 6
-	PeerRoleApproved    = int(qt6.UserRole) + 7
+	PeerRoleID                   = int(qt6.UserRole) + 1
+	PeerRolePublicKey            = int(qt6.UserRole) + 2
+	PeerRoleDisplayName          = int(qt6.UserRole) + 3
+	PeerRoleHostname             = int(qt6.UserRole) + 4
+	PeerRoleStatus               = int(qt6.UserRole) + 5
+	PeerRoleLastSeen             = int(qt6.UserRole) + 6
+	PeerRoleApproved             = int(qt6.UserRole) + 7
+	PeerRoleAwaitingTheirApproval = int(qt6.UserRole) + 8
 )
 
 type PeerData struct {
-	ID          uint       `json:"id"`
-	PublicKey   string     `json:"public_key"`
-	DisplayName string     `json:"display_name"`
-	Hostname    string     `json:"hostname"`
-	Status      string     `json:"status"`
-	LastSeen    *time.Time `json:"last_seen"`
-	Approved    bool       `json:"approved"`
+	ID                   uint       `json:"id"`
+	PublicKey            string     `json:"public_key"`
+	DisplayName          string     `json:"display_name"`
+	Hostname             string     `json:"hostname"`
+	Status               string     `json:"status"`
+	LastSeen             *time.Time `json:"last_seen"`
+	Approved             bool       `json:"approved"`
+	AwaitingTheirApproval bool      `json:"awaiting_their_approval"`
 }
 
 type PeerModel struct {
@@ -105,6 +107,7 @@ func (pm *PeerModel) rebuild() {
 		item.SetData(qt6.NewQVariant11(p.Status), PeerRoleStatus)
 		item.SetData(qt6.NewQVariant11(lastSeen), PeerRoleLastSeen)
 		item.SetData(qt6.NewQVariant8(p.Approved), PeerRoleApproved)
+		item.SetData(qt6.NewQVariant8(p.AwaitingTheirApproval), PeerRoleAwaitingTheirApproval)
 		pm.model.AppendRowWithItem(item)
 	}
 }

@@ -92,10 +92,11 @@ func StartScreenCast(ctx context.Context) (*ScreenCastSession, error) {
 
 	nodeID := uint32(streams[0][0].(uint32))
 
-	// Get PipeWire FD via OpenPipeWireRemote
-	sessionObj := conn.Object("org.freedesktop.portal.Desktop", sessionHandle)
+	// Get PipeWire FD via OpenPipeWireRemote — must be called on the portal's
+	// main object path, with sessionHandle passed as the first argument.
+	sessionObj := conn.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
 	call := sessionObj.Call("org.freedesktop.portal.ScreenCast.OpenPipeWireRemote", 0,
-		map[string]dbus.Variant{})
+		sessionHandle, map[string]dbus.Variant{})
 	if call.Err != nil {
 		return nil, fmt.Errorf("open pipewire remote: %w", call.Err)
 	}

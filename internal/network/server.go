@@ -16,6 +16,17 @@ import (
 
 var pendingRetry sync.Map // publicKey -> addr string
 
+// awaitingTheirApproval tracks peers we've approved locally but whose
+// connections fail because they haven't approved us yet.
+var awaitingTheirApproval sync.Map // publicKey -> struct{}
+
+// IsAwaitingTheirApproval reports whether a previous connection attempt to this
+// peer failed because the remote side has not approved us yet.
+func IsAwaitingTheirApproval(publicKey string) bool {
+	_, ok := awaitingTheirApproval.Load(publicKey)
+	return ok
+}
+
 func StorePendingRetry(publicKey, addr string) {
 	pendingRetry.Store(publicKey, addr)
 }
@@ -183,12 +194,16 @@ func performHandshake(conn net.Conn, remoteAddr string) (*Session, error) {
 	}
 	ackMsg, _ := MakeMessage("handshake_ack", ack)
 	if err := WriteMessage(conn, ackMsg); err != nil {
+		// Remote likely closed the connection because they haven't approved us.
+		awaitingTheirApproval.Store(theirHS.PublicKey, struct{}{})
 		return nil, fmt.Errorf("send handshake_ack: %w", err)
 	}
 
 	// Step 5: read their handshake_ack
 	ackReply, err := ReadMessage(conn)
 	if err != nil {
+		// Remote closed the connection because they haven't approved us.
+		awaitingTheirApproval.Store(theirHS.PublicKey, struct{}{})
 		return nil, fmt.Errorf("read handshake_ack: %w", err)
 	}
 	if ackReply.Type != "handshake_ack" {
@@ -206,6 +221,7 @@ func performHandshake(conn net.Conn, remoteAddr string) (*Session, error) {
 		conn.Close()
 		return nil, fmt.Errorf("invalid signature from peer")
 	}
+	awaitingTheirApproval.Delete(theirHS.PublicKey)
 
 	peerInfo := PeerInfo{
 		PublicKey:   theirHS.PublicKey,

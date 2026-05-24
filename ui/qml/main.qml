@@ -38,6 +38,7 @@ ApplicationWindow {
     property string activePeerName: ""
     property bool activePeerApproved: true
     property string activePeerPublicKey: ""
+    property bool activePeerAwaitingTheirApproval: false
     property string activeCallID: ""
     property string activeCallType: ""
 
@@ -109,11 +110,12 @@ ApplicationWindow {
 
         HomeScreen {
             id: homeScreen
-            onPeerSelected: function(peerID, peerName, approved, publicKey) {
+            onPeerSelected: function(peerID, peerName, approved, publicKey, awaitingTheirApproval) {
                 root.activePeerID = peerID
                 root.activePeerName = peerName
                 root.activePeerApproved = approved
                 root.activePeerPublicKey = publicKey
+                root.activePeerAwaitingTheirApproval = awaitingTheirApproval
                 bridge.LoadHistory(peerID)
             }
             onApprovePeerRequested: function(peerID, peerName, peerKey) {

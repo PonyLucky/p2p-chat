@@ -71,13 +71,14 @@ func handlePeersList(params json.RawMessage) (interface{}, error) {
 	}
 
 	type peerDTO struct {
-		ID          uint       `json:"id"`
-		PublicKey   string     `json:"public_key"`
-		DisplayName string     `json:"display_name"`
-		Hostname    string     `json:"hostname"`
-		Status      string     `json:"status"`
-		LastSeen    *time.Time `json:"last_seen"`
-		Approved    bool       `json:"approved"`
+		ID                   uint       `json:"id"`
+		PublicKey            string     `json:"public_key"`
+		DisplayName          string     `json:"display_name"`
+		Hostname             string     `json:"hostname"`
+		Status               string     `json:"status"`
+		LastSeen             *time.Time `json:"last_seen"`
+		Approved             bool       `json:"approved"`
+		AwaitingTheirApproval bool      `json:"awaiting_their_approval"`
 	}
 
 	result := make([]peerDTO, len(peers))
@@ -89,13 +90,14 @@ func handlePeersList(params json.RawMessage) (interface{}, error) {
 			status = "discovered"
 		}
 		result[i] = peerDTO{
-			ID:          p.ID,
-			PublicKey:   p.PublicKey,
-			DisplayName: p.DisplayName,
-			Hostname:    p.Hostname,
-			Status:      status,
-			LastSeen:    p.LastSeenAt,
-			Approved:    !p.ApprovedAt.IsZero(),
+			ID:                   p.ID,
+			PublicKey:            p.PublicKey,
+			DisplayName:          p.DisplayName,
+			Hostname:             p.Hostname,
+			Status:               status,
+			LastSeen:             p.LastSeenAt,
+			Approved:             !p.ApprovedAt.IsZero(),
+			AwaitingTheirApproval: network.IsAwaitingTheirApproval(p.PublicKey),
 		}
 	}
 	return result, nil

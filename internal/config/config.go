@@ -24,7 +24,7 @@ type MediaConfig struct {
 	VideoCodec      string `toml:"video_codec"    json:"video_codec"`
 	VideoMaxRes     string `toml:"video_max_res"  json:"video_max_res"`
 	VideoMaxFPS     int    `toml:"video_max_fps"  json:"video_max_fps"`
-	AudioBitrate    int    `toml:"audio_bitrate"  json:"audio_bitrate"`
+	AudioBitrate    int    `toml:"audio_bitrate"  json:"audio_bitrate"`    // kbps; max 512 (GStreamer opusenc limit)
 	AudioSampleRate int    `toml:"audio_samplerate" json:"audio_samplerate"`
 }
 
@@ -88,7 +88,7 @@ func Load() (*Config, error) {
 			VideoCodec:      "h264",
 			VideoMaxRes:     "1080p",
 			VideoMaxFPS:     60,
-			AudioBitrate:    1440,
+			AudioBitrate:    320, // kbps (max 512 — GStreamer opusenc limit)
 			AudioSampleRate: 48000,
 		},
 		UI: UIConfig{

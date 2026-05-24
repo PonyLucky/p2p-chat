@@ -64,13 +64,14 @@ func Run() {
 
 	// Set role names so QML can access named roles
 	peerRoles := map[int][]byte{
-		models.PeerRoleID:          []byte("peerId"),
-		models.PeerRolePublicKey:   []byte("publicKey"),
-		models.PeerRoleDisplayName: []byte("displayName"),
-		models.PeerRoleHostname:    []byte("hostname"),
-		models.PeerRoleStatus:      []byte("status"),
-		models.PeerRoleLastSeen:    []byte("lastSeen"),
-		models.PeerRoleApproved:    []byte("approved"),
+		models.PeerRoleID:                   []byte("peerId"),
+		models.PeerRolePublicKey:            []byte("publicKey"),
+		models.PeerRoleDisplayName:          []byte("displayName"),
+		models.PeerRoleHostname:             []byte("hostname"),
+		models.PeerRoleStatus:               []byte("status"),
+		models.PeerRoleLastSeen:             []byte("lastSeen"),
+		models.PeerRoleApproved:             []byte("approved"),
+		models.PeerRoleAwaitingTheirApproval: []byte("awaitingTheirApproval"),
 	}
 	peerModel.Model().SetItemRoleNames(peerRoles)
 
