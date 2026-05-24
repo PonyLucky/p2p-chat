@@ -245,9 +245,11 @@ Item {
                                 color: root.textNormal
                             }
                             Label {
-                                text: "En ligne"
+                                text: daemonStatus === "connected" ? "En ligne" :
+                                      daemonStatus === "in_call"   ? "En appel" : "Hors ligne"
                                 font.pixelSize: 11
-                                color: "#27ae60"
+                                color: daemonStatus === "connected" ? "#27ae60" :
+                                       daemonStatus === "in_call"   ? "#f67400" : root.textSubtle
                             }
                         }
 
