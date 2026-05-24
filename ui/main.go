@@ -186,6 +186,7 @@ func Run() {
 
 	if rpcClient != nil {
 		go loadPeers()
+		go loadDaemonStatus()
 		bridge.LoadConfig()
 	}
 
@@ -259,6 +260,7 @@ func dispatchNotification(method string, params json.RawMessage) {
 			Hostname:    p.Hostname,
 			Status:      "discovered",
 		})
+		go loadPeers()
 
 	case "peer.lost":
 		var p struct {
@@ -294,6 +296,9 @@ func dispatchNotification(method string, params json.RawMessage) {
 			SentAt:    p.SentAt,
 			Delivered: true,
 		})
+		// An incoming message proves the session is live — fix stale offline status.
+		peerModel.MarkConnected(p.PeerID)
+		go loadDaemonStatus()
 
 	case "screenshare.stopped":
 		shmVideoSink.StopStreaming()
@@ -318,13 +323,16 @@ func dispatchNotification(method string, params json.RawMessage) {
 	case "call.incoming":
 		var p struct {
 			CallID string `json:"call_id"`
+			PeerID uint   `json:"peer_id"`
 			Type   string `json:"type"`
 		}
 		json.Unmarshal(params, &p)
-		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(""))    // reset on new call
-		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))    // reset on new call
+		ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(""))
+		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))
 		ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(p.CallID))
 		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
+		peerModel.MarkConnected(p.PeerID)
+		go loadDaemonStatus()
 
 	case "call.audio_failed":
 		var p struct {
@@ -375,6 +383,25 @@ func loadPeers() {
 	}
 	mainthread.Start(func() {
 		peerModel.SetFromJSON(result)
+	})
+}
+
+func loadDaemonStatus() {
+	if rpcClient == nil {
+		return
+	}
+	var result json.RawMessage
+	if err := rpcClient.Call("daemon.status", nil, &result); err != nil {
+		log.Printf("daemon.status: %v", err)
+		return
+	}
+	mainthread.Start(func() {
+		var p struct {
+			Status string `json:"status"`
+		}
+		if json.Unmarshal(result, &p) == nil {
+			engine.RootContext().SetContextProperty2("daemonStatus", qt6.NewQVariant11(p.Status))
+		}
 	})
 }
 

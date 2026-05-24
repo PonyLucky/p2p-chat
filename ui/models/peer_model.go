@@ -75,6 +75,26 @@ func (pm *PeerModel) AddPeer(p PeerData) {
 	pm.rebuild()
 }
 
+// MarkConnected sets a peer's status to "connected" and clears
+// AwaitingTheirApproval. Used when proof of an active session arrives
+// (e.g. an incoming message) before the daemon.status notification fires.
+func (pm *PeerModel) MarkConnected(peerID uint) {
+	pm.mu.Lock()
+	changed := false
+	for i, p := range pm.peers {
+		if p.ID == peerID && p.Status != "connected" {
+			pm.peers[i].Status = "connected"
+			pm.peers[i].AwaitingTheirApproval = false
+			changed = true
+			break
+		}
+	}
+	pm.mu.Unlock()
+	if changed {
+		pm.rebuild()
+	}
+}
+
 func (pm *PeerModel) RemovePeer(publicKey string) {
 	pm.mu.Lock()
 	for i, p := range pm.peers {
