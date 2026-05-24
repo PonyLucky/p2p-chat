@@ -48,8 +48,8 @@ func NewAudioReceiver(rtpPort int, sinkName string) (*AudioPipeline, error) {
 	}
 
 	pipelineStr := fmt.Sprintf(
-		"udpsrc port=%d ! rtpopusdepay ! opusdec ! "+
-			"audioconvert ! audioresample ! %s",
+		`udpsrc port=%d caps="application/x-rtp,media=audio,clock-rate=48000,encoding-name=OPUS,payload=96" ! `+
+			"rtpopusdepay ! opusdec ! audioconvert ! audioresample ! %s",
 		rtpPort, sink,
 	)
 

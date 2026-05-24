@@ -22,26 +22,57 @@ func DetectCodec() string {
 		log.Println("AV1 encoder (vaav1enc) detected")
 		return "av1"
 	}
-	log.Println("AV1 encoder not available, falling back to H.264")
+	switch {
+	case gst.Find("vaapih264enc") != nil:
+		log.Println("H.264 encoder: vaapih264enc (VA-API hardware)")
+	case gst.Find("x264enc") != nil:
+		log.Println("H.264 encoder: x264enc (software)")
+	case gst.Find("avenc_libx264") != nil:
+		log.Println("H.264 encoder: avenc_libx264 (software via libav)")
+	default:
+		log.Println("H.264 encoder: openh264enc (software fallback)")
+	}
 	return "h264"
 }
 
+func detectH264Encoder() string {
+	switch {
+	case gst.Find("vaapih264enc") != nil:
+		return "vaapih264enc rate-control=cbr keyframe-period=60"
+	case gst.Find("x264enc") != nil:
+		return "x264enc tune=zerolatency key-int-max=60"
+	case gst.Find("avenc_libx264") != nil:
+		return "avenc_libx264"
+	default:
+		return "openh264enc"
+	}
+}
+
+func detectH264Decoder() string {
+	if gst.Find("vaapih264dec") != nil {
+		return "vaapih264dec"
+	}
+	return "avdec_h264"
+}
+
 func NewVideoReceiver(rtpPort int, codec string, shmFrame *shm.SharedFrame, onFrame func()) (*VideoPipeline, error) {
-	var depay, dec string
+	var depay, dec, caps string
 	switch codec {
 	case "av1":
 		depay = "rtpav1depay"
 		dec = "vaav1dec"
+		caps = "application/x-rtp,media=video,clock-rate=90000,encoding-name=AV1,payload=96"
 	default:
 		depay = "rtph264depay"
-		dec = "vaapih264dec"
+		dec = detectH264Decoder()
+		caps = "application/x-rtp,media=video,clock-rate=90000,encoding-name=H264,payload=96"
 	}
 
 	pipelineStr := fmt.Sprintf(
-		"udpsrc port=%d ! %s ! %s ! "+
+		`udpsrc port=%d caps="%s" ! %s ! %s ! `+
 			"videoconvert ! video/x-raw,format=BGRA ! "+
 			"appsink name=videosink emit-signals=true max-buffers=2 drop=true",
-		rtpPort, depay, dec,
+		rtpPort, caps, depay, dec,
 	)
 
 	pipeline, err := gst.NewPipelineFromString(pipelineStr)
@@ -92,7 +123,7 @@ func NewVideoSender(portalFD int, nodeID uint32, peerAddr string, rtpPort int) (
 		enc = "vaav1enc target-usage=4 keyframe-period=60"
 		pay = "rtpav1pay"
 	default:
-		enc = "vaapih264enc rate-control=cbr keyframe-period=60"
+		enc = detectH264Encoder()
 		pay = "rtph264pay"
 	}
 

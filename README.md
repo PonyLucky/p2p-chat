@@ -21,7 +21,7 @@ Peer-to-peer LAN chat application with audio calls and screen sharing. No server
 | Qt6 | ≥ 6.4 |
 | GStreamer | 1.x (with `gst-plugins-good`, `gst-plugins-bad`, `gst-libav`) |
 | PipeWire | for audio source/sink and screen capture |
-| VA-API | for hardware AV1/H.264 encode/decode (optional — H.264 software fallback) |
+| VA-API drivers + `gstreamer-vaapi` | hardware AV1/H.264 encode/decode (optional — software fallback is automatic) |
 | ccache | recommended — caches Qt6 binding compilation, faster incremental builds |
 
 ### Arch Linux / CachyOS
@@ -31,6 +31,8 @@ sudo pacman -S go qt6-base qt6-declarative qt6-multimedia \
                gstreamer gst-plugins-good gst-plugins-bad gst-libav \
                pipewire pipewire-pulse xdg-desktop-portal \
                libayatana-appindicator libdbus ccache
+# Optional: hardware-accelerated video (VA-API)
+sudo pacman -S gstreamer-vaapi
 ```
 
 ### Fedora / RHEL / CentOS Stream
