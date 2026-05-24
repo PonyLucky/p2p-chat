@@ -156,6 +156,31 @@ autostart_ui = true
 
 All ports are configurable in `config.toml`.
 
+## Firewall
+
+If peers can't reach each other (connection timeout), open the ports on each machine.
+The script below detects which firewall tool is present and opens the defaults:
+
+```bash
+# Adjust if you changed the ports in config.toml
+TCP_PORT=7777
+UDP_FROM=7778
+UDP_TO=7781
+
+if command -v ufw >/dev/null 2>&1; then
+    sudo ufw allow ${TCP_PORT}/tcp
+    sudo ufw allow ${UDP_FROM}:${UDP_TO}/udp
+elif command -v firewall-cmd >/dev/null 2>&1; then
+    sudo firewall-cmd --permanent --add-port=${TCP_PORT}/tcp
+    sudo firewall-cmd --permanent --add-port=${UDP_FROM}-${UDP_TO}/udp
+    sudo firewall-cmd --reload
+else
+    echo "No known firewall tool found (ufw / firewalld)"
+fi
+```
+
+`make install` will also detect an active firewall and offer to open the ports automatically.
+
 ## Uninstall
 
 ```bash

@@ -5,7 +5,7 @@ INSTALL_DATA = $(HOME)/.local/share/$(BINARY)
 
 TEST_PEER_DIR ?= /tmp/p2p-test-peer
 
-.PHONY: build install uninstall clean check-deps vendor test
+.PHONY: build install uninstall clean check-deps vendor test firewall-prompt
 
 vendor:
 	go mod vendor
@@ -22,13 +22,39 @@ check-deps:
 build: check-deps
 	CC="ccache gcc" CXX="ccache g++" CGO_CXXFLAGS="-Wno-sfinae-incomplete -Wno-cpp" go build -o bin/$(BINARY) ./cmd/p2p-chat
 
-install: build
+install: build firewall-prompt
 	install -Dm755 bin/$(BINARY)           $(INSTALL_BIN)/$(BINARY)
 	install -Dm644 assets/p2p-chat.desktop $(INSTALL_APPS)/p2p-chat.desktop
 	install -Dm644 assets/icon.png         $(HOME)/.local/share/icons/hicolor/256x256/apps/p2p-chat.png
 	find ui/qml -name "*.qml" | while read f; do \
 		install -Dm644 "$$f" "$(INSTALL_DATA)/$$f"; \
 	done
+
+firewall-prompt:
+	@if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q "^Status: active"; then \
+		if ! sudo ufw status 2>/dev/null | grep -q "7777"; then \
+			printf "\nufw is active and port 7777 is not open. Open firewall ports for p2p-chat? [y/N] "; \
+			read _ans; \
+			case "$$_ans" in \
+				[yY]*) \
+					sudo ufw allow 7777/tcp; \
+					sudo ufw allow 7778:7781/udp; \
+					echo "ufw: ports opened.";; \
+			esac; \
+		fi; \
+	elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then \
+		if ! sudo firewall-cmd --list-all 2>/dev/null | grep -q "7777"; then \
+			printf "\nfirewalld is active and port 7777 is not open. Open firewall ports for p2p-chat? [y/N] "; \
+			read _ans; \
+			case "$$_ans" in \
+				[yY]*) \
+					sudo firewall-cmd --permanent --add-port=7777/tcp; \
+					sudo firewall-cmd --permanent --add-port=7778-7781/udp; \
+					sudo firewall-cmd --reload; \
+					echo "firewalld: ports opened.";; \
+			esac; \
+		fi; \
+	fi
 
 uninstall:
 	rm -f $(INSTALL_BIN)/$(BINARY)
