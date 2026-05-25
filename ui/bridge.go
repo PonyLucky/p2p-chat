@@ -167,6 +167,7 @@ func (b *Bridge) LoadConfig() {
 				VideoCodec   string `json:"video_codec"`
 				VideoMaxRes  string `json:"video_max_res"`
 				VideoMaxFPS  int    `json:"video_max_fps"`
+				VideoBitrate int    `json:"video_bitrate"`
 				AudioBitrate int    `json:"audio_bitrate"`
 			} `json:"media"`
 		}
@@ -179,6 +180,7 @@ func (b *Bridge) LoadConfig() {
 		cfgMap.Insert("videoCodec", qt6.NewQVariant11(c.Media.VideoCodec))
 		cfgMap.Insert("videoMaxRes", qt6.NewQVariant11(c.Media.VideoMaxRes))
 		cfgMap.Insert("videoMaxFPS", qt6.NewQVariant5(uint(c.Media.VideoMaxFPS)))
+		cfgMap.Insert("videoBitrate", qt6.NewQVariant5(uint(c.Media.VideoBitrate)))
 		cfgMap.Insert("audioBitrate", qt6.NewQVariant5(uint(c.Media.AudioBitrate)))
 		cfgMap.Insert("tcpPort", qt6.NewQVariant5(uint(c.Network.Port)))
 		cfgMap.Insert("rtpPortBase", qt6.NewQVariant5(uint(c.Network.RTPPortBase)))

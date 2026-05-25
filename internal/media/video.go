@@ -35,16 +35,16 @@ func DetectCodec() string {
 	return "h264"
 }
 
-func detectH264Encoder() string {
+func detectH264Encoder(bitrateKbps int) string {
 	switch {
 	case gst.Find("vaapih264enc") != nil:
-		return "vaapih264enc rate-control=cbr bitrate=5000 keyframe-period=60"
+		return fmt.Sprintf("vaapih264enc rate-control=cbr bitrate=%d keyframe-period=60", bitrateKbps)
 	case gst.Find("x264enc") != nil:
-		return "x264enc tune=zerolatency speed-preset=ultrafast bitrate=5000 key-int-max=60"
+		return fmt.Sprintf("x264enc tune=zerolatency speed-preset=ultrafast bitrate=%d key-int-max=60", bitrateKbps)
 	case gst.Find("avenc_libx264") != nil:
-		return "avenc_libx264 bitrate=5000000"
+		return fmt.Sprintf("avenc_libx264 bitrate=%d", bitrateKbps*1000)
 	default:
-		return "openh264enc bitrate=5000000"
+		return fmt.Sprintf("openh264enc bitrate=%d", bitrateKbps*1000)
 	}
 }
 
@@ -117,13 +117,18 @@ func NewVideoSender(portalFD int, nodeID uint32, peerAddr string, rtpPort int) (
 
 	width, height, fps := resolutionParams(cfg.Media.VideoMaxRes, cfg.Media.VideoMaxFPS)
 
+	bitrate := cfg.Media.VideoBitrate
+	if bitrate == 0 {
+		bitrate = 5000
+	}
+
 	var enc, pay string
 	switch codec {
 	case "av1":
-		enc = "vaav1enc target-usage=4 keyframe-period=60"
+		enc = fmt.Sprintf("vaav1enc target-usage=4 keyframe-period=60 bitrate=%d", bitrate)
 		pay = "rtpav1pay"
 	default:
-		enc = detectH264Encoder()
+		enc = detectH264Encoder(bitrate)
 		pay = "rtph264pay"
 	}
 

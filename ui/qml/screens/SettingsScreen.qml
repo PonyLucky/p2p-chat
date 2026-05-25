@@ -12,6 +12,18 @@ Item {
         try { return JSON.parse(audioAttributionsJSON) } catch(e) { return [] }
     }
 
+    readonly property var bitrateRange: {
+        switch(cfg.videoMaxRes) {
+        case "720p":  return { min: 1000,  max: 8000,  rec: 3000,  step: 500  }
+        case "1080p": return { min: 2000,  max: 15000, rec: 5000,  step: 500  }
+        default:      return { min: 8000,  max: 50000, rec: 15000, step: 1000 }
+        }
+    }
+
+    function formatBitrate(kbps) {
+        return kbps >= 1000 ? (kbps / 1000).toFixed(1) + " Mbps" : kbps + " kbps"
+    }
+
     SoundEffect { id: previewSound }
 
     readonly property color bgBase:      "#232629"
@@ -395,7 +407,11 @@ Item {
                                     implicitHeight: 36; implicitWidth: 140
                                     model: ["720p", "1080p", "2160p"]
                                     currentIndex: Math.max(0, model.indexOf(cfg.videoMaxRes))
-                                    onActivated: cfg.videoMaxRes = currentText
+                                    onActivated: {
+                                        cfg.videoMaxRes = currentText
+                                        var rec = ({ "720p": 3000, "1080p": 5000, "2160p": 15000 })[currentText] || 5000
+                                        cfg.videoBitrate = rec
+                                    }
                                     contentItem: Text {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
@@ -458,6 +474,62 @@ Item {
                                             model: videoMaxFPSCombo.delegateModel
                                             ScrollIndicator.vertical: ScrollIndicator {}
                                         }
+                                    }
+                                }
+
+                                // ── Video bitrate ──────────────────────────────
+                                Label { text: "Bitrate vidéo"; color: root.textSubtle; font.pixelSize: 13 }
+                                Label {
+                                    text: root.formatBitrate(cfg.videoBitrate || root.bitrateRange.rec)
+                                    color: root.textNormal; font.pixelSize: 13
+                                    horizontalAlignment: Text.AlignRight
+                                    Layout.fillWidth: true
+                                }
+
+                                ColumnLayout {
+                                    Layout.columnSpan: 2
+                                    Layout.fillWidth: true
+                                    spacing: 4
+
+                                    Slider {
+                                        id: videoBitrateSlider
+                                        Layout.fillWidth: true
+                                        from: root.bitrateRange.min
+                                        to: root.bitrateRange.max
+                                        stepSize: root.bitrateRange.step
+                                        value: cfg.videoBitrate || root.bitrateRange.rec
+                                        onMoved: cfg.videoBitrate = Math.round(value)
+
+                                        background: Rectangle {
+                                            x: parent.leftPadding
+                                            y: parent.topPadding + parent.availableHeight / 2 - height / 2
+                                            implicitWidth: 200; implicitHeight: 4
+                                            width: parent.availableWidth; height: implicitHeight
+                                            radius: 2; color: root.borderColor
+
+                                            Rectangle {
+                                                width: parent.parent.visualPosition * parent.width
+                                                height: parent.height; radius: parent.radius
+                                                color: root.accent
+                                            }
+                                        }
+                                        handle: Rectangle {
+                                            x: parent.leftPadding + parent.visualPosition * (parent.availableWidth - width)
+                                            y: parent.topPadding + parent.availableHeight / 2 - height / 2
+                                            implicitWidth: 18; implicitHeight: 18; radius: 9
+                                            color: parent.pressed ? Qt.darker(root.accent, 1.2) : root.accent
+                                            border.color: root.borderColor; border.width: 1
+                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: root.formatBitrate(root.bitrateRange.min); color: root.textSubtle; font.pixelSize: 11 }
+                                        Item { Layout.fillWidth: true }
+                                        Label { text: "rec. " + root.formatBitrate(root.bitrateRange.rec); color: root.accent; font.pixelSize: 11 }
+                                        Item { Layout.fillWidth: true }
+                                        Label { text: root.formatBitrate(root.bitrateRange.max); color: root.textSubtle; font.pixelSize: 11 }
                                     }
                                 }
 

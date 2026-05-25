@@ -21,10 +21,11 @@ type NetworkConfig struct {
 }
 
 type MediaConfig struct {
-	VideoCodec      string `toml:"video_codec"    json:"video_codec"`
-	VideoMaxRes     string `toml:"video_max_res"  json:"video_max_res"`
-	VideoMaxFPS     int    `toml:"video_max_fps"  json:"video_max_fps"`
-	AudioBitrate    int    `toml:"audio_bitrate"  json:"audio_bitrate"`    // kbps; max 512 (GStreamer opusenc limit)
+	VideoCodec      string `toml:"video_codec"     json:"video_codec"`
+	VideoMaxRes     string `toml:"video_max_res"   json:"video_max_res"`
+	VideoMaxFPS     int    `toml:"video_max_fps"   json:"video_max_fps"`
+	VideoBitrate    int    `toml:"video_bitrate"   json:"video_bitrate"`    // kbps
+	AudioBitrate    int    `toml:"audio_bitrate"   json:"audio_bitrate"`    // kbps; max 512 (GStreamer opusenc limit)
 	AudioSampleRate int    `toml:"audio_samplerate" json:"audio_samplerate"`
 }
 
@@ -88,6 +89,7 @@ func Load() (*Config, error) {
 			VideoCodec:      "h264",
 			VideoMaxRes:     "1080p",
 			VideoMaxFPS:     60,
+			VideoBitrate:    5000,
 			AudioBitrate:    320, // kbps (max 512 — GStreamer opusenc limit)
 			AudioSampleRate: 48000,
 		},
@@ -134,6 +136,10 @@ func Set(key, value string) error {
 	case "media.video_max_fps":
 		if n, err := strconv.Atoi(value); err == nil {
 			cfg.Media.VideoMaxFPS = n
+		}
+	case "media.video_bitrate":
+		if n, err := strconv.Atoi(value); err == nil {
+			cfg.Media.VideoBitrate = n
 		}
 	case "media.audio_bitrate":
 		if n, err := strconv.Atoi(value); err == nil {

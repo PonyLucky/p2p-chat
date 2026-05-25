@@ -22,13 +22,14 @@ import (
 
 // cfgPropToKey maps QML property names on the cfg map to daemon config keys.
 var cfgPropToKey = map[string]string{
-	"displayName": "identity.display_name",
-	"videoCodec":  "media.video_codec",
-	"videoMaxRes": "media.video_max_res",
-	"videoMaxFPS": "media.video_max_fps",
+	"displayName":  "identity.display_name",
+	"videoCodec":   "media.video_codec",
+	"videoMaxRes":  "media.video_max_res",
+	"videoMaxFPS":  "media.video_max_fps",
+	"videoBitrate": "media.video_bitrate",
 	"audioBitrate": "media.audio_bitrate",
-	"tcpPort":     "network.port",
-	"rtpPortBase": "network.rtp_port_base",
+	"tcpPort":      "network.port",
+	"rtpPortBase":  "network.rtp_port_base",
 }
 
 var (
@@ -149,6 +150,7 @@ func Run() {
 	cfgMap.Insert("publicKey", qt6.NewQVariant11(""))
 	cfgMap.Insert("videoCodec", qt6.NewQVariant11(""))
 	cfgMap.Insert("videoMaxRes", qt6.NewQVariant11(""))
+	cfgMap.Insert("videoBitrate", qt6.NewQVariant5(uint(0)))
 	cfgMap.OnValueChanged(func(key string, value *qt6.QVariant) {
 		// Convert camelCase property name to dotted config key (first camel boundary → dot)
 		// e.g. videoCodec → media.video_codec is handled by cfgPropToKey
