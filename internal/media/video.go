@@ -128,9 +128,10 @@ func NewVideoSender(portalFD int, nodeID uint32, peerAddr string, rtpPort int) (
 	}
 
 	pipelineStr := fmt.Sprintf(
-		"pipewiresrc fd=%d path=%d ! "+
-			"videoconvert ! videoscale ! "+
+		"pipewiresrc fd=%d path=%d do-timestamp=true ! "+
+			"videoconvert ! videoscale ! videorate ! "+
 			"video/x-raw,width=%d,height=%d,framerate=%d/1 ! "+
+			"videoconvert ! "+
 			"%s ! %s ! udpsink host=%s port=%d",
 		portalFD, nodeID, width, height, fps, enc, pay, peerAddr, rtpPort,
 	)
