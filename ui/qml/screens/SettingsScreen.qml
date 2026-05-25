@@ -362,6 +362,7 @@ Item {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
                                         verticalAlignment: Text.AlignVCenter
+                                        function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
@@ -399,6 +400,7 @@ Item {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
                                         verticalAlignment: Text.AlignVCenter
+                                        function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
@@ -434,6 +436,7 @@ Item {
                                         leftPadding: 12; text: parent.displayText
                                         font.pixelSize: 13; color: root.textNormal
                                         verticalAlignment: Text.AlignVCenter
+                                        function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                                     }
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6

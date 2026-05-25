@@ -151,6 +151,7 @@ Dialog {
                         font.pixelSize: 12
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignVCenter
+                        function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                     }
                     background: Rectangle {
                         color: inCombo.pressed ? root.bgBase : root.bgAlternate
@@ -209,6 +210,7 @@ Dialog {
                         font.pixelSize: 12
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignVCenter
+                        function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                     }
                     background: Rectangle {
                         color: outCombo.pressed ? root.bgBase : root.bgAlternate

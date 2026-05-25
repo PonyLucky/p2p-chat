@@ -108,6 +108,7 @@ Dialog {
                     font.pixelSize: 13
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
+                    function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                 }
 
                 background: Rectangle {
@@ -189,6 +190,7 @@ Dialog {
                     font.pixelSize: 13
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
+                    function positionToRectangle(pos) { return Qt.rect(0, 0, width, height) }
                 }
 
                 background: Rectangle {
