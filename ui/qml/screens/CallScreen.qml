@@ -13,6 +13,8 @@ Item {
     property string audioError: ""
     property string screenshareError: ""
 
+    SoundEffect { id: sndClick; source: "../../../assets/audio/click.wav" }
+
     signal hangUp()
     signal screenshareToggled(bool enabled)
 
@@ -274,6 +276,7 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                sndClick.play()
                                 root.micMuted = !root.micMuted
                                 bridge.MuteMic(root.micMuted)
                             }

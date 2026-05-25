@@ -44,6 +44,10 @@ var (
 	// windowActive tracks whether the app window currently has focus.
 	// Only accessed from the Qt main thread.
 	windowActive = true
+
+	// soundMsgReceivedCount increments each time an incoming message arrives;
+	// QML watches this property to trigger the message-received sound.
+	soundMsgReceivedCount uint
 )
 
 // Run starts the Qt UI on the calling goroutine (must be the main OS thread).
@@ -116,6 +120,8 @@ func Run() {
 	ctx.SetContextProperty2("callAudioFailed", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("audioDevicesJSON", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("audioAttributionsJSON", qt6.NewQVariant11(buildAudioAttributionsJSON()))
+	ctx.SetContextProperty2("soundMsgReceived", qt6.NewQVariant5(uint(0)))
 
 	// videoSinkMap lets QML register its VideoOutput.videoSink so we can push
 	// screenshare frames directly into the Qt Quick video pipeline.
@@ -302,6 +308,8 @@ func dispatchNotification(method string, params json.RawMessage) {
 			SentAt:    p.SentAt,
 			Delivered: true,
 		})
+		soundMsgReceivedCount++
+		ctx.SetContextProperty2("soundMsgReceived", qt6.NewQVariant5(soundMsgReceivedCount))
 		// An incoming message proves the session is live — fix stale offline status.
 		peerModel.MarkConnected(p.PeerID)
 		go loadDaemonStatus()

@@ -12,6 +12,7 @@ Item {
     signal callRequested(int peerID, string peerName, string inputDevice, string outputDevice)
     signal peerRemoved(int peerID)
     signal settingsRequested()
+    signal messageSent()
 
     // Inherit palette from root window
     readonly property color bgBase:       "#232629"
@@ -172,7 +173,6 @@ Item {
                         hostname: model.hostname
                         status: model.status
                         onSelected: root.peerSelected(peerID, displayName, model.approved, model.publicKey, model.awaitingTheirApproval)
-                        onCallClicked: root.callRequested(peerID, displayName, "", "")
                         visible: searchField.text === "" ||
                                  displayName.toLowerCase().includes(searchField.text.toLowerCase())
                     }
@@ -540,5 +540,6 @@ Item {
         }
         bridge.SendMessage(activePeerID, msg)
         messageInput.text = ""
+        root.messageSent()
     }
 }

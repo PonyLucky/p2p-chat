@@ -32,6 +32,9 @@ install: build firewall-prompt
 	find assets/icons -name "*.svg" | while read f; do \
 		install -Dm644 "$$f" "$(INSTALL_DATA)/$$f"; \
 	done
+	find assets/audio -name "*.wav" -o -name "*.ref" | while read f; do \
+		install -Dm644 "$$f" "$(INSTALL_DATA)/$$f"; \
+	done
 
 firewall-prompt:
 	@if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q "^Status: active"; then \

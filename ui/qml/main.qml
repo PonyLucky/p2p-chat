@@ -2,6 +2,7 @@ import QtQuick 6.4
 import QtQuick.Controls 6.4
 import QtQuick.Layouts 6.4
 import QtQuick.Window 6.4
+import QtMultimedia 6.4
 import "screens"
 import "components"
 
@@ -48,9 +49,20 @@ ApplicationWindow {
 
     background: Rectangle { color: root.bgBase }
 
+    // ── Sound effects ───────────────────────────────────────────────────────
+    SoundEffect { id: sndClick;           source: "../../assets/audio/click.wav"            }
+    SoundEffect { id: sndMessageReceived; source: "../../assets/audio/message_received.wav" }
+    SoundEffect { id: sndMessageSent;     source: "../../assets/audio/message_sent.wav"     }
+    SoundEffect { id: sndCallEnd;         source: "../../assets/audio/call_end.wav"         }
+    SoundEffect { id: sndCallReceived; source: "../../assets/audio/call_received.wav"; loops: SoundEffect.Infinite }
+
+    property int _soundMsgRecv: typeof soundMsgReceived !== "undefined" ? soundMsgReceived : 0
+    on_SoundMsgRecvChanged: { if (_soundMsgRecv > 0) sndMessageReceived.play() }
+
     property string trackedCallID: incomingCallID
     onTrackedCallIDChanged: {
         if (trackedCallID !== "") {
+            sndCallReceived.play()
             incomingCallDialog.callID = trackedCallID
             incomingCallDialog.callType = incomingCallType
             incomingCallDialog.open()
@@ -60,6 +72,7 @@ ApplicationWindow {
     property string trackedCallEndedReason: typeof callEndedReason !== "undefined" ? callEndedReason : ""
     onTrackedCallEndedReasonChanged: {
         if (trackedCallEndedReason !== "" && root.currentScreen === "call") {
+            if (trackedCallEndedReason === "remote_hangup") sndCallEnd.play()
             root.currentScreen = "home"
             root.activeCallID = ""
         }
@@ -129,6 +142,7 @@ ApplicationWindow {
                 approvalDialog.open()
             }
             onCallRequested: function(peerID, peerName, inputDevice, outputDevice) {
+                sndClick.play()
                 root.activePeerID = peerID
                 root.activePeerName = peerName
                 root.activeCallType = "audio"
@@ -141,8 +155,10 @@ ApplicationWindow {
                 root.activePeerName = ""
             }
             onSettingsRequested: {
+                sndClick.play()
                 root.currentScreen = "settings"
             }
+            onMessageSent: sndMessageSent.play()
         }
 
         CallScreen {
@@ -150,11 +166,13 @@ ApplicationWindow {
             peerName: root.activePeerName
             callID: root.activeCallID
             onHangUp: {
+                sndCallEnd.play()
                 bridge.HangUp(root.activeCallID)
                 root.currentScreen = "home"
                 root.activeCallID = ""
             }
             onScreenshareToggled: function(enabled) {
+                sndClick.play()
                 if (enabled) bridge.StartScreenshare(root.activeCallID)
                 else         bridge.StopScreenshare(root.activeCallID)
             }
@@ -169,11 +187,15 @@ ApplicationWindow {
     IncomingCallDialog {
         id: incomingCallDialog
         onAccepted: function() {
+            sndCallReceived.stop()
+            sndClick.play()
             bridge.AcceptCall(callID, incomingCallDialog.selectedInputDevice, incomingCallDialog.selectedOutputDevice)
             root.activeCallID = callID
             root.currentScreen = "call"
         }
         onRejected: function() {
+            sndCallReceived.stop()
+            sndClick.play()
             bridge.RejectCall(callID)
         }
     }
@@ -181,13 +203,20 @@ ApplicationWindow {
     ApprovalDialog {
         id: approvalDialog
         onApproved: function(peerID) {
+            sndClick.play()
             bridge.ApprovePeer(peerID)
             if (peerID === root.activePeerID) {
                 root.activePeerApproved = true
             }
         }
-        onRejected: { bridge.RejectPeer(approvalDialog.peerID) }
-        onBlocked:  function(peerID) { bridge.BlockPeer(peerID) }
+        onRejected: {
+            sndClick.play()
+            bridge.RejectPeer(approvalDialog.peerID)
+        }
+        onBlocked: function(peerID) {
+            sndClick.play()
+            bridge.BlockPeer(peerID)
+        }
     }
 
     footer: Rectangle {

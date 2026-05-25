@@ -1,11 +1,18 @@
 import QtQuick 6.4
 import QtQuick.Controls 6.4
 import QtQuick.Layouts 6.4
+import QtMultimedia 6.4
 
 Item {
     id: root
 
     signal back()
+
+    property var audioAttrs: {
+        try { return JSON.parse(audioAttributionsJSON) } catch(e) { return [] }
+    }
+
+    SoundEffect { id: previewSound }
 
     readonly property color bgBase:      "#232629"
     readonly property color bgNormal:    "#31363b"
@@ -483,6 +490,112 @@ Item {
                             }
 
                             Item { height: 8 }
+                        }
+                    }
+
+                    // ── Sounds ────────────────────────────────────────────────
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 24
+                        Layout.rightMargin: 24
+                        color: root.bgBase
+                        radius: 8
+                        border.color: root.borderColor
+                        border.width: 1
+                        implicitHeight: soundsColumn.implicitHeight
+
+                        ColumnLayout {
+                            id: soundsColumn
+                            anchors { left: parent.left; right: parent.right; top: parent.top }
+                            spacing: 0
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 44
+                                color: root.bgAlternate
+                                radius: 8
+
+                                Rectangle {
+                                    anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                                    height: 8
+                                    color: root.bgAlternate
+                                }
+
+                                RowLayout {
+                                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                                    spacing: 10
+                                    Image  { source: "../../../assets/icons/speaker.svg"; width: 16; height: 16; fillMode: Image.PreserveAspectFit }
+                                    Label  { text: "Sons"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.margins: 20
+                                spacing: 10
+
+                                Label { text: "Attributions"; color: root.textSubtle; font.pixelSize: 13 }
+
+                                Repeater {
+                                    model: root.audioAttrs
+
+                                    delegate: RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+
+                                        Rectangle {
+                                            width: 28; height: 28; radius: 14
+                                            color: playMouse.containsMouse ? Qt.rgba(61, 174, 233, 0.15) : "transparent"
+                                            border.color: playMouse.containsMouse ? root.accent : root.borderColor
+                                            border.width: 1
+                                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                source: "../../../assets/icons/play_arrow.svg"
+                                                width: 14; height: 14
+                                                fillMode: Image.PreserveAspectFit
+                                            }
+
+                                            MouseArea {
+                                                id: playMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    previewSound.source = "../../../assets/audio/" + modelData.file
+                                                    previewSound.play()
+                                                }
+                                            }
+
+                                            ToolTip.text: "Écouter"
+                                            ToolTip.visible: playMouse.containsMouse
+                                            ToolTip.delay: 400
+                                        }
+
+                                        Label {
+                                            text: modelData.sound
+                                            color: root.textNormal
+                                            font.pixelSize: 13
+                                            Layout.preferredWidth: 120
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "par <a href=\"" + modelData.authorUrl + "\">" + modelData.authorName + "</a>"
+                                                + " · <a href=\"" + modelData.sourceUrl + "\">" + modelData.sourceName + "</a>"
+                                            textFormat: Text.RichText
+                                            color: root.textSubtle
+                                            linkColor: root.accent
+                                            font.pixelSize: 12
+                                            wrapMode: Text.Wrap
+                                            onLinkActivated: function(link) { Qt.openUrlExternally(link) }
+                                        }
+                                    }
+                                }
+
+                                Item { height: 4 }
+                            }
                         }
                     }
 
