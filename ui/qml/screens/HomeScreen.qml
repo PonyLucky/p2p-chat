@@ -81,12 +81,13 @@ Item {
                             ToolTip.delay: 600
                             onClicked: root.settingsRequested()
 
-                            contentItem: Text {
-                                text: "⚙"
-                                font.pixelSize: 16
-                                color: settingsBtn.hovered ? root.accent : root.textSubtle
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
+                            contentItem: Image {
+                                source: "../../../assets/icons/settings.svg"
+                                width: 18
+                                height: 18
+                                fillMode: Image.PreserveAspectFit
+                                horizontalAlignment: Image.AlignHCenter
+                                verticalAlignment: Image.AlignVCenter
                             }
                             background: Rectangle {
                                 radius: 18
@@ -131,11 +132,13 @@ Item {
                                 ColorAnimation { duration: 120 }
                             }
 
-                            Text {
+                            Image {
                                 x: 10
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "🔍"
-                                font.pixelSize: 13
+                                source: "../../../assets/icons/search.svg"
+                                width: 16
+                                height: 16
+                                fillMode: Image.PreserveAspectFit
                                 opacity: 0.5
                             }
                         }
@@ -272,10 +275,12 @@ Item {
                             color: callHeaderMouse.containsMouse ? "#219a52" : root.bgAlternate
                             Behavior on color { ColorAnimation { duration: 100 } }
 
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: "📞"
-                                font.pixelSize: 15
+                                source: "../../../assets/icons/call.svg"
+                                width: 18
+                                height: 18
+                                fillMode: Image.PreserveAspectFit
                             }
 
                             MouseArea {
@@ -301,12 +306,12 @@ Item {
                             color: approvePeerMouse.containsMouse ? "#219a52" : "#27ae60"
                             Behavior on color { ColorAnimation { duration: 100 } }
 
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: "✓"
-                                font.pixelSize: 18
-                                font.bold: true
-                                color: "white"
+                                source: "../../../assets/icons/check.svg"
+                                width: 18
+                                height: 18
+                                fillMode: Image.PreserveAspectFit
                             }
 
                             MouseArea {
@@ -332,10 +337,12 @@ Item {
                             color: removePeerMouse.containsMouse ? "#a93226" : root.bgAlternate
                             Behavior on color { ColorAnimation { duration: 100 } }
 
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: "🗑"
-                                font.pixelSize: 15
+                                source: "../../../assets/icons/delete.svg"
+                                width: 18
+                                height: 18
+                                fillMode: Image.PreserveAspectFit
                             }
 
                             MouseArea {
@@ -373,10 +380,12 @@ Item {
                             color: root.bgAlternate
                             anchors.horizontalCenter: parent.horizontalCenter
 
-                            Text {
+                            Image {
                                 anchors.centerIn: parent
-                                text: "💬"
-                                font.pixelSize: 36
+                                source: "../../../assets/icons/chat.svg"
+                                width: 40
+                                height: 40
+                                fillMode: Image.PreserveAspectFit
                             }
                         }
 

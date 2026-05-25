@@ -108,10 +108,12 @@ Rectangle {
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
-            Text {
+            Image {
                 anchors.centerIn: parent
-                text: "📞"
-                font.pixelSize: 14
+                source: "../../../assets/icons/call.svg"
+                width: 16
+                height: 16
+                fillMode: Image.PreserveAspectFit
             }
 
             MouseArea {

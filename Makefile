@@ -29,6 +29,9 @@ install: build firewall-prompt
 	find ui/qml -name "*.qml" | while read f; do \
 		install -Dm644 "$$f" "$(INSTALL_DATA)/$$f"; \
 	done
+	find assets/icons -name "*.svg" | while read f; do \
+		install -Dm644 "$$f" "$(INSTALL_DATA)/$$f"; \
+	done
 
 firewall-prompt:
 	@if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q "^Status: active"; then \
@@ -60,7 +63,7 @@ uninstall:
 	rm -f $(INSTALL_BIN)/$(BINARY)
 	rm -f $(INSTALL_APPS)/p2p-chat.desktop
 	rm -f $(HOME)/.local/share/icons/hicolor/256x256/apps/p2p-chat.png
-	rm -rf $(INSTALL_DATA)/ui
+	rm -rf $(INSTALL_DATA)/ui $(INSTALL_DATA)/assets
 
 clean:
 	rm -rf bin/

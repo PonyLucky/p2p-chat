@@ -94,10 +94,12 @@ Dialog {
                 radius: 32
                 color: "#27ae60"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "📞"
-                    font.pixelSize: 28
+                    source: "../../../assets/icons/call.svg"
+                    width: 32
+                    height: 32
+                    fillMode: Image.PreserveAspectFit
                 }
             }
         }
@@ -125,11 +127,13 @@ Dialog {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Label {
-                    text: "🎙"
-                    font.pixelSize: 13
-                    color: root.textSubtle
+                Image {
+                    source: "../../../assets/icons/mic.svg"
+                    width: 16
+                    height: 16
+                    fillMode: Image.PreserveAspectFit
                     Layout.preferredWidth: 20
+                    Layout.alignment: Qt.AlignVCenter
                 }
                 ComboBox {
                     id: inCombo
@@ -154,10 +158,12 @@ Dialog {
                         border.color: inCombo.activeFocus ? root.accent : root.borderColor
                         border.width: 1
                     }
-                    indicator: Text {
+                    indicator: Image {
                         x: inCombo.width - width - 6
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "▾"; color: root.textSubtle; font.pixelSize: 11
+                        source: "../../../assets/icons/keyboard_arrow_down.svg"
+                        width: 14; height: 14
+                        fillMode: Image.PreserveAspectFit
                     }
                     popup: Popup {
                         y: inCombo.height; width: inCombo.width; padding: 1
@@ -179,11 +185,13 @@ Dialog {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Label {
-                    text: "🔊"
-                    font.pixelSize: 13
-                    color: root.textSubtle
+                Image {
+                    source: "../../../assets/icons/speaker.svg"
+                    width: 16
+                    height: 16
+                    fillMode: Image.PreserveAspectFit
                     Layout.preferredWidth: 20
+                    Layout.alignment: Qt.AlignVCenter
                 }
                 ComboBox {
                     id: outCombo
@@ -208,10 +216,12 @@ Dialog {
                         border.color: outCombo.activeFocus ? root.accent : root.borderColor
                         border.width: 1
                     }
-                    indicator: Text {
+                    indicator: Image {
                         x: outCombo.width - width - 6
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "▾"; color: root.textSubtle; font.pixelSize: 11
+                        source: "../../../assets/icons/keyboard_arrow_down.svg"
+                        width: 14; height: 14
+                        fillMode: Image.PreserveAspectFit
                     }
                     popup: Popup {
                         y: outCombo.height; width: outCombo.width; padding: 1
@@ -246,9 +256,11 @@ Dialog {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text {
-                        text: "📞"
-                        font.pixelSize: 16
+                    Image {
+                        source: "../../../assets/icons/call.svg"
+                        width: 16
+                        height: 16
+                        fillMode: Image.PreserveAspectFit
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
@@ -280,9 +292,11 @@ Dialog {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text {
-                        text: "📵"
-                        font.pixelSize: 16
+                    Image {
+                        source: "../../../assets/icons/call_end.svg"
+                        width: 16
+                        height: 16
+                        fillMode: Image.PreserveAspectFit
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {

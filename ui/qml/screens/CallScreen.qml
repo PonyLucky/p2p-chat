@@ -147,10 +147,12 @@ Item {
                             NumberAnimation { to: 1.00; duration: 900; easing.type: Easing.InOutSine }
                         }
 
-                        Text {
+                        Image {
                             anchors.centerIn: parent
-                            text: "🎙"
-                            font.pixelSize: 48
+                            source: "../../../assets/icons/mic.svg"
+                            width: 48
+                            height: 48
+                            fillMode: Image.PreserveAspectFit
                         }
                     }
 
@@ -206,9 +208,11 @@ Item {
                             anchors.centerIn: parent
                             spacing: 8
 
-                            Text {
-                                text: "🖥"
-                                font.pixelSize: 16
+                            Image {
+                                source: "../../../assets/icons/screen_share.svg"
+                                width: 16
+                                height: 16
+                                fillMode: Image.PreserveAspectFit
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
@@ -248,9 +252,11 @@ Item {
                             anchors.centerIn: parent
                             spacing: 8
 
-                            Text {
-                                text: root.micMuted ? "🔇" : "🎙"
-                                font.pixelSize: 16
+                            Image {
+                                source: root.micMuted ? "../../../assets/icons/mic_off.svg" : "../../../assets/icons/mic.svg"
+                                width: 16
+                                height: 16
+                                fillMode: Image.PreserveAspectFit
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
@@ -287,9 +293,11 @@ Item {
                             anchors.centerIn: parent
                             spacing: 8
 
-                            Text {
-                                text: "📵"
-                                font.pixelSize: 16
+                            Image {
+                                source: "../../../assets/icons/call_end.svg"
+                                width: 16
+                                height: 16
+                                fillMode: Image.PreserveAspectFit
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {

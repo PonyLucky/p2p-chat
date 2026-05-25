@@ -66,10 +66,12 @@ Dialog {
                 radius: 28
                 color: "#27ae60"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "🎙"
-                    font.pixelSize: 24
+                    source: "../../../assets/icons/mic.svg"
+                    width: 28
+                    height: 28
+                    fillMode: Image.PreserveAspectFit
                 }
             }
         }
@@ -115,12 +117,13 @@ Dialog {
                     border.width: 1
                 }
 
-                indicator: Text {
+                indicator: Image {
                     x: inputCombo.width - width - 10
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "▾"
-                    color: root.textSubtle
-                    font.pixelSize: 12
+                    source: "../../../assets/icons/keyboard_arrow_down.svg"
+                    width: 14
+                    height: 14
+                    fillMode: Image.PreserveAspectFit
                 }
 
                 popup: Popup {
@@ -195,12 +198,13 @@ Dialog {
                     border.width: 1
                 }
 
-                indicator: Text {
+                indicator: Image {
                     x: outputCombo.width - width - 10
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "▾"
-                    color: root.textSubtle
-                    font.pixelSize: 12
+                    source: "../../../assets/icons/keyboard_arrow_down.svg"
+                    width: 14
+                    height: 14
+                    fillMode: Image.PreserveAspectFit
                 }
 
                 popup: Popup {
@@ -257,9 +261,11 @@ Dialog {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text {
-                        text: "📞"
-                        font.pixelSize: 14
+                    Image {
+                        source: "../../../assets/icons/call.svg"
+                        width: 16
+                        height: 16
+                        fillMode: Image.PreserveAspectFit
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {

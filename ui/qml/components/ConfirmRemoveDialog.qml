@@ -42,10 +42,12 @@ Dialog {
             color: "#c0392b"
             Layout.alignment: Qt.AlignHCenter
 
-            Text {
+            Image {
                 anchors.centerIn: parent
-                text: "🗑"
-                font.pixelSize: 24
+                source: "../../../assets/icons/delete.svg"
+                width: 28
+                height: 28
+                fillMode: Image.PreserveAspectFit
             }
         }
 

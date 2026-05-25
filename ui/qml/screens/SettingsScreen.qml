@@ -49,11 +49,12 @@ Item {
                         color: backMouse.containsMouse ? Qt.rgba(61, 174, 233, 0.12) : "transparent"
                         Behavior on color { ColorAnimation { duration: 100 } }
 
-                        Text {
+                        Image {
                             anchors.centerIn: parent
-                            text: "←"
-                            font.pixelSize: 18
-                            color: backMouse.containsMouse ? root.accent : root.textSubtle
+                            source: "../../../assets/icons/chevron_backward.svg"
+                            width: 18
+                            height: 18
+                            fillMode: Image.PreserveAspectFit
                         }
 
                         MouseArea {
@@ -124,7 +125,7 @@ Item {
                                 RowLayout {
                                     anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
-                                    Text   { text: "👤"; font.pixelSize: 16 }
+                                    Image  { source: "../../../assets/icons/settings_account_box.svg"; width: 16; height: 16; fillMode: Image.PreserveAspectFit }
                                     Label  { text: "Identité"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
                                 }
                             }
@@ -213,7 +214,7 @@ Item {
                                 RowLayout {
                                     anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
-                                    Text   { text: "🌐"; font.pixelSize: 16 }
+                                    Image  { source: "../../../assets/icons/network_manage.svg"; width: 16; height: 16; fillMode: Image.PreserveAspectFit }
                                     Label  { text: "Réseau"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
                                 }
                             }
@@ -251,12 +252,12 @@ Item {
                                     up.indicator: Rectangle {
                                         x: parent.width - width - 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/add.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                     down.indicator: Rectangle {
                                         x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/remove.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                 }
 
@@ -286,12 +287,12 @@ Item {
                                     up.indicator: Rectangle {
                                         x: parent.width - width - 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/add.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                     down.indicator: Rectangle {
                                         x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/remove.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                 }
                             }
@@ -331,7 +332,7 @@ Item {
                                 RowLayout {
                                     anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                                     spacing: 10
-                                    Text   { text: "🎬"; font.pixelSize: 16 }
+                                    Image  { source: "../../../assets/icons/video_settings.svg"; width: 16; height: 16; fillMode: Image.PreserveAspectFit }
                                     Label  { text: "Média"; font.pixelSize: 14; font.bold: true; color: root.textNormal }
                                 }
                             }
@@ -359,8 +360,8 @@ Item {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
                                         border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
                                         Behavior on border.color { ColorAnimation { duration: 120 } }
-                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
-                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                        Image { source: "../../../assets/icons/keyboard_arrow_down.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit
+                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
                                         width: videoCodecCombo.width - 8; height: 32
@@ -395,8 +396,8 @@ Item {
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
                                         border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
-                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
-                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                        Image { source: "../../../assets/icons/keyboard_arrow_down.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit
+                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
                                         width: videoMaxResCombo.width - 8; height: 32; highlighted: videoMaxResCombo.highlightedIndex === index
@@ -430,8 +431,8 @@ Item {
                                     background: Rectangle {
                                         color: parent.popup.visible ? root.bgNormal : root.bgAlternate; radius: 6
                                         border.color: parent.popup.visible ? root.accent : root.borderColor; border.width: 1
-                                        Text { text: "▾"; font.pixelSize: 11; color: root.textSubtle
-                                               anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
+                                        Image { source: "../../../assets/icons/keyboard_arrow_down.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit
+                                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } }
                                     }
                                     delegate: ItemDelegate {
                                         width: videoMaxFPSCombo.width - 8; height: 32; highlighted: videoMaxFPSCombo.highlightedIndex === index
@@ -471,12 +472,12 @@ Item {
                                     up.indicator: Rectangle {
                                         x: parent.width - width - 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.up.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "+"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/add.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                     down.indicator: Rectangle {
                                         x: parent.width - width - 1; y: parent.height / 2 + 1; height: parent.height / 2 - 1
                                         implicitWidth: 28; color: parent.down.hovered ? root.bgNormal : "transparent"; radius: 5
-                                        Text { text: "−"; font.pixelSize: 14; color: root.textNormal; anchors.centerIn: parent }
+                                        Image { source: "../../../assets/icons/remove.svg"; width: 14; height: 14; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent }
                                     }
                                 }
                             }
