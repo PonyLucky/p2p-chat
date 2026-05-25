@@ -19,6 +19,10 @@ ApplicationWindow {
         root.hide()
     }
 
+    onActiveChanged: {
+        bridgeCmds.windowActive = JSON.stringify({active: active})
+    }
+
     // Breeze Dark palette
     readonly property color bgBase:       "#232629"
     readonly property color bgNormal:     "#31363b"

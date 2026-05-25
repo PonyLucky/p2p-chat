@@ -107,6 +107,20 @@ func (pm *PeerModel) RemovePeer(publicKey string) {
 	pm.rebuild()
 }
 
+func (pm *PeerModel) DisplayName(peerID uint) string {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	for _, p := range pm.peers {
+		if p.ID == peerID {
+			if p.DisplayName != "" {
+				return p.DisplayName
+			}
+			return p.Hostname
+		}
+	}
+	return ""
+}
+
 func (pm *PeerModel) rebuild() {
 	pm.mu.Lock()
 	peers := make([]PeerData, len(pm.peers))

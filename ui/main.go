@@ -14,6 +14,7 @@ import (
 	"github.com/mappu/miqt/qt6/multimedia"
 
 	"p2p-chat/internal/config"
+	"p2p-chat/internal/notify"
 	"p2p-chat/ui/models"
 	uirpc "p2p-chat/ui/rpc"
 	"p2p-chat/ui/video"
@@ -39,6 +40,10 @@ var (
 	msgModel     *models.MessageModel
 	shmVideoSink = video.NewSHMVideoSink()
 	videoQSink   *multimedia.QVideoSink // registered from QML via videoSinkMap
+
+	// windowActive tracks whether the app window currently has focus.
+	// Only accessed from the Qt main thread.
+	windowActive = true
 )
 
 // Run starts the Qt UI on the calling goroutine (must be the main OS thread).
@@ -300,6 +305,13 @@ func dispatchNotification(method string, params json.RawMessage) {
 		// An incoming message proves the session is live — fix stale offline status.
 		peerModel.MarkConnected(p.PeerID)
 		go loadDaemonStatus()
+		if !windowActive {
+			displayName := peerModel.DisplayName(p.PeerID)
+			if displayName == "" {
+				displayName = "Inconnu"
+			}
+			go notify.SendMessage(displayName, p.Content)
+		}
 
 	case "screenshare.stopped":
 		shmVideoSink.StopStreaming()
@@ -334,6 +346,26 @@ func dispatchNotification(method string, params json.RawMessage) {
 		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
 		peerModel.MarkConnected(p.PeerID)
 		go loadDaemonStatus()
+		if !windowActive {
+			displayName := peerModel.DisplayName(p.PeerID)
+			if displayName == "" {
+				displayName = "Inconnu"
+			}
+			capturedCallID := p.CallID
+			notify.SendIncomingCall(displayName, capturedCallID,
+				func() {
+					ShowWindow()
+				},
+				func() {
+					mainthread.Start(func() {
+						engine.RootContext().SetContextProperty2("incomingCallID", qt6.NewQVariant11(""))
+					})
+					if rpcClient != nil {
+						go rpcClient.Call("call.reject", map[string]string{"call_id": capturedCallID}, nil)
+					}
+				},
+			)
+		}
 
 	case "call.audio_failed":
 		var p struct {
@@ -509,6 +541,13 @@ func dispatchBridgeCmd(b *Bridge, key, raw string) {
 		}
 		if json.Unmarshal(data, &args) == nil {
 			b.BlockPeer(args.PeerID)
+		}
+	case "windowActive":
+		var args struct {
+			Active bool `json:"active"`
+		}
+		if json.Unmarshal(data, &args) == nil {
+			windowActive = args.Active
 		}
 	}
 }
