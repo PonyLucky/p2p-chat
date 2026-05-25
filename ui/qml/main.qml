@@ -65,6 +65,7 @@ ApplicationWindow {
             sndCallReceived.play()
             incomingCallDialog.callID = trackedCallID
             incomingCallDialog.callType = incomingCallType
+            incomingCallDialog.peerName = incomingCallerName
             incomingCallDialog.open()
         }
     }

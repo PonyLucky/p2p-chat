@@ -111,6 +111,7 @@ func Run() {
 	ctx.SetContextProperty2("daemonStatus", qt6.NewQVariant11("idle"))
 	ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(""))
+	ctx.SetContextProperty2("incomingCallerName", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalKey", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalName", qt6.NewQVariant11(""))
 	ctx.SetContextProperty2("pendingApprovalPeerID", qt6.NewQVariant5(uint(0)))
@@ -354,6 +355,7 @@ func dispatchNotification(method string, params json.RawMessage) {
 		ctx.SetContextProperty2("callEndedReason", qt6.NewQVariant11(""))
 		ctx.SetContextProperty2("incomingCallID", qt6.NewQVariant11(p.CallID))
 		ctx.SetContextProperty2("incomingCallType", qt6.NewQVariant11(p.Type))
+		ctx.SetContextProperty2("incomingCallerName", qt6.NewQVariant11(peerModel.DisplayName(p.PeerID)))
 		peerModel.MarkConnected(p.PeerID)
 		go loadDaemonStatus()
 		if !windowActive {

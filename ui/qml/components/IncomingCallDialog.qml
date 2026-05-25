@@ -255,22 +255,19 @@ Dialog {
                 color: acceptMouse.containsMouse ? "#219a52" : "#27ae60"
                 Behavior on color { ColorAnimation { duration: 100 } }
 
-                Row {
+                RowLayout {
                     anchors.centerIn: parent
                     spacing: 8
                     Image {
                         source: "../../../assets/icons/call.svg"
-                        width: 16
-                        height: 16
+                        width: 16; height: 16
                         fillMode: Image.PreserveAspectFit
-                        anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
                         text: "Accepter"
                         color: "white"
                         font.pixelSize: 14
                         font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
 
@@ -291,22 +288,19 @@ Dialog {
                 color: rejectMouse2.containsMouse ? "#c0392b" : "#e74c3c"
                 Behavior on color { ColorAnimation { duration: 100 } }
 
-                Row {
+                RowLayout {
                     anchors.centerIn: parent
                     spacing: 8
                     Image {
                         source: "../../../assets/icons/call_end.svg"
-                        width: 16
-                        height: 16
+                        width: 16; height: 16
                         fillMode: Image.PreserveAspectFit
-                        anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
                         text: "Refuser"
                         color: "white"
                         font.pixelSize: 14
                         font.bold: true
-                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
 
