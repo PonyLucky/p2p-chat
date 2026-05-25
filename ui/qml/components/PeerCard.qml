@@ -11,7 +11,6 @@ Rectangle {
     property string status: "offline"
 
     signal selected()
-    signal callClicked()
 
     readonly property color bgBase:      "#232629"
     readonly property color bgHover:     "#2d3136"
@@ -96,40 +95,6 @@ Rectangle {
                 elide: Text.ElideRight
                 width: parent.width
             }
-        }
-
-        // Call button (hover only, connected only)
-        Rectangle {
-            width: 32
-            height: 32
-            radius: 16
-            visible: mouseArea.containsMouse && status === "connected"
-            color: callMouse.containsMouse ? "#27ae60" : root.bgAlternate
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-
-            Image {
-                anchors.centerIn: parent
-                source: "../../../assets/icons/call.svg"
-                width: 16
-                height: 16
-                fillMode: Image.PreserveAspectFit
-            }
-
-            MouseArea {
-                id: callMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    mouse.accepted = true
-                    root.callClicked()
-                }
-            }
-
-            ToolTip.text: "Appeler"
-            ToolTip.visible: callMouse.containsMouse
-            ToolTip.delay: 400
         }
     }
 
