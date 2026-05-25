@@ -38,13 +38,13 @@ func DetectCodec() string {
 func detectH264Encoder() string {
 	switch {
 	case gst.Find("vaapih264enc") != nil:
-		return "vaapih264enc rate-control=cbr keyframe-period=60"
+		return "vaapih264enc rate-control=cbr bitrate=5000 keyframe-period=60"
 	case gst.Find("x264enc") != nil:
-		return "x264enc tune=zerolatency key-int-max=60"
+		return "x264enc tune=zerolatency speed-preset=ultrafast bitrate=5000 key-int-max=60"
 	case gst.Find("avenc_libx264") != nil:
-		return "avenc_libx264"
+		return "avenc_libx264 bitrate=5000000"
 	default:
-		return "openh264enc"
+		return "openh264enc bitrate=5000000"
 	}
 }
 
@@ -131,6 +131,7 @@ func NewVideoSender(portalFD int, nodeID uint32, peerAddr string, rtpPort int) (
 		"pipewiresrc fd=%d path=%d do-timestamp=true ! "+
 			"videoconvert ! videoscale ! videorate ! "+
 			"video/x-raw,width=%d,height=%d,framerate=%d/1 ! "+
+			"queue max-size-buffers=2 leaky=downstream ! "+
 			"videoconvert ! "+
 			"%s ! %s ! udpsink host=%s port=%d",
 		portalFD, nodeID, width, height, fps, enc, pay, peerAddr, rtpPort,
